@@ -1,14 +1,14 @@
 # 03. PRD and strategy
 
-**The bet:** people don't need an AI that is always right. They need to see what it checked, so they know where to look.
+We're betting that people will keep using an AI that sometimes gets things wrong, as long as they can see what it checked and know where to look.
 
-**Evidence used:** two sets of written interview answers (P1 and P2 in [01](01_user_research.md), third interview pending) and our tool tests in [02](02_competitive_teardown.md).
+The evidence so far is two sets of written interview answers (P1 and P2 in [01](01_user_research.md), third interview pending) and our tool tests in [02](02_competitive_teardown.md).
 
 ## 1. Focus
 
 ### Target segment
 
-An **Ops or Finance Manager at a small company who reviews vendor invoices alone**. If a wrong invoice gets paid, they have to explain it.
+Our user is an Ops or Finance Manager at a small company who reviews vendor invoices alone. If a wrong invoice gets paid, they have to explain it.
 
 | | Who we mean | Status |
 |---|---|---|
@@ -19,9 +19,9 @@ An **Ops or Finance Manager at a small company who reviews vendor invoices alone
 | Approval | One manager with a limit, then one Finance Director | Our guess |
 | Pain | Checking takes longer than producing the answer | Heard from P1 and P2, in other kinds of work |
 
-We'd confirm the guesses in the next interviews, starting with volume, because it decides whether the product is worth paying for.
+We'd check these guesses in the next interviews. Volume comes first, because it decides whether the product is worth paying for.
 
-**Not for now:** companies with an accounts payable team, companies whose invoices already arrive as structured data, and anyone with only a handful of invoices a month.
+For now we're leaving out companies with an accounts payable team, companies whose invoices already arrive as structured data, and anyone with only a handful of invoices a month.
 
 ### Job to be done
 
@@ -31,17 +31,17 @@ We'd confirm the guesses in the next interviews, starting with volume, because i
 
 | Cause in the brief | Priority | Why |
 |---|---|---|
-| **Nobody knows when to check** | **1. Main focus** | P1 spends 5 to 10 minutes checking what AI produces in about 2. P2 says the slowest part of a new AI tool is learning what can safely be left to it. In our test, ChatGPT called a wrong total "Confirmed", so the manager had no reason to look. |
-| **Trust collapses after a mistake** | **2. Follows from the first** | P1 and P2 both kept using AI after an error, but changed how they checked it. A mistake caught before approval costs far less trust than one found after payment. |
-| **Value comes too slowly** | **3. Keep it simple** | Reading a PDF already works on day 1. We protect that by requiring no integrations. |
+| Nobody knows when to check | 1. Main focus | P1 spends 5 to 10 minutes checking what AI produces in about 2. P2 says the slowest part of a new AI tool is learning what can safely be left to it. In our test, ChatGPT called a wrong total "Confirmed", so the manager had no reason to look. |
+| Trust collapses after a mistake | 2. Follows from the first | P1 and P2 both kept using AI after an error, but changed how they checked it. A mistake caught before approval costs far less trust than one found after payment. |
+| Value comes too slowly | 3. Keep it simple | Reading a PDF already works on day 1. We protect that by requiring no integrations. |
 
 ### How we'll know the bet is right
 
-**The median time a manager spends reviewing an invoice falls by 30% within 4 weeks of Assisted Review**, compared with the same company's time in Shadow Mode, while silent errors stay below 1%. If people see the checks and still recheck everything, the bet is wrong. The full set of metrics is in [05](05_metrics_and_experiment.md).
+The median time a manager spends reviewing an invoice should fall by 30% within 4 weeks of Assisted Review, compared with the same company's time in Shadow Mode, while silent errors stay below 1%. If people see the checks and still recheck everything, we were wrong. The full set of metrics is in [05](05_metrics_and_experiment.md).
 
 ## 2. Sprint scope: 3 features
 
-**What the first release accepts:** PDFs and images, in English, in one currency, with one purchase order per invoice. The policy has two fields, the approval limit and the allowed price difference. AI fills them in from the document and the manager confirms them. Everything else goes to "Can't read" instead of being guessed.
+The first release accepts PDFs and images, in English, in one currency, with one purchase order per invoice. The policy has two fields: the approval limit and the allowed price difference. AI fills them in from the document and the manager confirms them. Anything else goes to "Can't read".
 
 ### Feature 1: Checked invoice card
 
@@ -54,45 +54,44 @@ Every invoice shows its key amounts, where each one came from, and which checks 
 | Matches the purchase order | Compares quantity, unit price and total separately, so 200 at $8.40 doesn't pass for 400 at $4.20 |
 | Within approval limit | Compares the total with the limit in the uploaded policy |
 
-- AI **reads** the documents. Ordinary code **does the checks**, so the sums don't depend on a model's guess.
+- AI reads the documents and ordinary code does the checks, so the sums don't depend on a model's guess.
 - Each check shows **Passed**, **Needs you**, **Overridden** or **Couldn't check**. We don't show a confidence percentage.
-- **Accepting a problem never turns it into a pass.** If the invoice shows $1,055, the lines add up to $955 and the manager accepts $999, the card says so and keeps showing the $44 difference.
-- Every amount has a small picture beside it, cut from the invoice, so the manager can compare them without opening the file.
-- **Done when:** clicking any amount shows its place on the source page, and the card counts only the checks that really passed. Northgate shows "3 checks passed" and "No PO to compare", never "All checks passed".
+- If a manager accepts a problem, it still doesn't count as a pass. Say the invoice shows $1,055, the lines add up to $955 and the manager accepts $999. The card says so and keeps showing the $44 difference.
+- Every amount has a small picture beside it, cut from the invoice, so the manager can compare the two without opening the file.
+- Done when: clicking any amount shows its place on the source page, and the card counts only the checks that passed. Northgate shows "3 checks passed" and "No PO to compare", never "All checks passed".
 
-**Why:** ChatGPT missed a $100 error while showing two correct warnings. A list of checks makes a gap visible.
+We're building this because ChatGPT missed a $100 error while showing two correct warnings. With a list of checks, the manager can see what is missing.
 
 ### Feature 2: Sorted review queue
 
 Invoices land in three groups: **Ready to approve**, **Needs you** and **Can't read**. Each group has its own total.
 
-- Our 6 test invoices give: **Ready $312.40** (1 invoice), **Needs you** (the Brightline pair, Meridian and Halden), **Can't read** (Kestrel). Once the manager picks the real Brightline invoice, Ready becomes $798.40.
+- With our 6 test invoices, Ready is $312.40 (1 invoice), Needs you holds the Brightline pair, Meridian and Halden, and Can't read holds Kestrel. Once the manager picks the real Brightline invoice, Ready becomes $798.40.
 - Invoices approved against a flag sit in their own group, **Ready, with an exception**, and never in the Ready total.
 - Two more groups hold invoices that depend on someone else: **Waiting for vendor** and **Waiting for Finance Director**.
 - Inside each group, the earliest due date comes first, and overdue invoices are labelled.
-- Day 1 starts with "Upload invoices" or "Try 6 sample invoices". No setup or connections.
-- **Done when:** a new user reaches a sorted queue in under 2 minutes, and no total mixes safe and doubtful invoices.
+- Day 1 starts with "Upload invoices" or "Try 6 sample invoices". There is nothing to set up or connect.
+- Done when: a new user reaches a sorted queue in under 2 minutes, and no total mixes safe and doubtful invoices.
 
-**Why:** both tools led with $1,853.40, a number that included a doubtful invoice.
+Both tools we tested led with $1,853.40, a number that included a doubtful invoice.
 
 ### Feature 3: Decide and record
 
 The manager can **approve**, **correct**, **hold for the vendor** or **reject** each invoice. Every decision is saved with who, when, what changed and why. Approvals also save the policy in force and the result of each check at that moment.
 
-- **Rules can't be skipped.** Under the August policy, a price difference above 2% goes back to the vendor. The Finance Director can clear the approval limit, but not that rule.
-- **The log says only what we know.** Copying a message is logged as copied. It counts as sent only when the manager says they sent it.
-
+- Nobody can skip a rule. Under the August policy, a price difference above 2% goes back to the vendor. The Finance Director can clear the approval limit, but not that rule.
+- Copying a message is logged as copied. It counts as sent only when the manager says they sent it.
 - A track record shows how each check is doing, for example: "Duplicate check: you agreed with 9 of 10 flags."
 - When nothing is left to decide, a summary shows how much was approved, kept out of payment and still on hold.
-- Undoing a decision adds a new entry. Nothing is erased.
-- Approving **does not pay** the vendor.
-- **Done when:** every decision appears in the log immediately, and the log can be downloaded as a CSV.
+- Undoing a decision adds a new entry, so nothing is erased.
+- Approving does not pay the vendor.
+- Done when: every decision appears in the log immediately, and the log can be downloaded as a CSV.
 
-**Why:** when we overrode ChatGPT and Notion AI, neither saved the decision.
+When we overrode ChatGPT and Notion AI, neither saved the decision.
 
 ### Who can say which policy applies
 
-The policy decides what a manager is allowed to approve, so the manager can't be the only person choosing it.
+The policy decides what a manager is allowed to approve, so the manager shouldn't be the only person choosing it.
 
 | Situation | What the product does |
 |---|---|
@@ -102,13 +101,13 @@ The policy decides what a manager is allowed to approve, so the manager can't be
 | Nobody knows | The stricter rules apply, and the log says the policy wasn't confirmed |
 | The policy changes later | Decisions already made keep the policy they were made under |
 
-**In the prototype,** the manager can pick January without that confirmation, so reviewers can try both paths. The screen says the real product wouldn't allow it, and the log records it as the older policy.
+In the prototype, the manager can pick January without that confirmation, so reviewers can try both paths. The screen says the real product would need it, and the log records January as the older policy.
 
 ### Can two engineers build this in 4 weeks?
 
-Two people for 4 weeks is **40 working days**. These are our planning estimates and need an engineer's review.
+Two people for 4 weeks is 40 working days. These are our own planning estimates and an engineer should review them.
 
-**The estimates assume** we use a hosted service to read documents instead of training a model, a hosted database and file storage, and the Copilot's existing sign-up and login. If any of these is missing, the plan doesn't fit.
+They assume a hosted service to read documents (so we don't train a model), a hosted database and file storage, and the Copilot's existing sign-up and login. If any of these is missing, the plan doesn't fit.
 
 | Work | AI Engineer | Full-Stack Engineer |
 |---|---|---|
@@ -117,7 +116,7 @@ Two people for 4 weeks is **40 working days**. These are our planning estimates 
 | Feature 3: decisions, vendor hold, log, track record | 1 | 6 |
 | Test set of labelled invoices, Shadow Mode | 5 | 1 |
 | Buffer | 3 | 3 |
-| **Total** | **20** | **20** |
+| Total | 20 | 20 |
 
 | Week | AI Engineer | Full-Stack Engineer | They depend on each other for |
 |---|---|---|---|
@@ -128,16 +127,16 @@ Two people for 4 weeks is **40 working days**. These are our planning estimates 
 
 The Full-Stack Engineer works with fixed sample data until week 2, so a delay in reading documents doesn't stop the screens.
 
-**If we fall behind, we cut in this order:** the batch summary, then the track record display, then CSV download, then the PO check. We never cut source links, the arithmetic check or the log.
+If we fall behind, we cut the batch summary first, then the track record display, then CSV download, then the PO check. The source links, the arithmetic check and the log stay whatever happens.
 
 ## 3. Anti-roadmap: 4 things we cut
 
 | Attractive feature | Why it's tempting | Why we cut it | When we'd reconsider |
 |---|---|---|---|
-| **Automatic approval or payment** | The biggest time saving | **Risk and user evidence.** One wrong payment is hard to reverse. P1 and P2 both want a person to approve money. | After Assisted Review shows a very low rate of missed errors |
-| **Accounting software integrations** | Removes retyping | **Effort.** Every system needs its own login, field mapping and support. It also slows down day 1. CSV download covers the basics. | When users stay but say retyping is their main complaint |
-| **Chat assistant** | Looks impressive in a demo | **User evidence.** In our tests, warnings got buried in long replies and decisions were lost in the chat. | If users often ask questions the card can't answer |
-| **AI that changes its own rules from corrections** | "It learns from you" | **Risk.** One wrong correction could quietly weaken a check. P1 left a tool that made hidden assumptions. | When we can show a proposed rule and ask before using it |
+| Automatic approval or payment | The biggest time saving | Risk and user evidence. One wrong payment is hard to reverse. P1 and P2 both want a person to approve money. | After Assisted Review shows a very low rate of missed errors |
+| Accounting software integrations | Removes retyping | Effort. Every system needs its own login, field mapping and support. It also slows down day 1. CSV download covers the basics. | When users stay but say retyping is their main complaint |
+| Chat assistant | Looks impressive in a demo | User evidence. In our tests, warnings got buried in long replies and decisions were lost in the chat. | If users often ask questions the card can't answer |
+| AI that changes its own rules from corrections | "It learns from you" | Risk. One wrong correction could quietly weaken a check. P1 left a tool that made hidden assumptions. | When we can show a proposed rule and ask before using it |
 
 ## 4. AI failure matrix
 
@@ -164,7 +163,7 @@ You can try the first four situations in the [prototype](prototype/index.html). 
 | File type, reading time, retries, unreadable or missing fields | No, reading is simulated | Yes | |
 | Patterns across companies, such as how often policies conflict | No | No | Needs analytics across many companies |
 
-One problem counts as one flag, however many steps it takes to settle. The last answer is the one that counts.
+One problem counts as one flag, however many steps it takes to settle, and we use the last answer.
 
 ### Where "can't be undone" really begins
 
@@ -172,26 +171,26 @@ One problem counts as one flag, however many steps it takes to settle. The last 
 |---|---|---|
 | Approve | In Countersign | Yes, from the log. Both entries stay. |
 | Hand over for payment | The manager enters it in their accounting software | Yes, if they catch it before the payment runs |
-| Pay | The company's bank | **No.** Getting money back depends on the vendor. |
+| Pay | The company's bank | No. Getting money back depends on the vendor. |
 
-Countersign never reaches the third step, but its approval is the last check before it. So the final screen says: "Once it's paid from your bank, undoing it here won't bring the money back." If someone undoes an approval that was already handed over, they also have to stop the payment themselves. Warning them about that is the first thing we'd add if we ever connect to accounting software.
+Countersign never reaches the third step, but its approval is the last check before it. That's why the final screen says: "Once it's paid from your bank, undoing it here won't bring the money back." If someone undoes an approval that was already handed over, they also have to stop the payment themselves. If we ever connect to accounting software, a warning about that is the first thing we'd add.
 
 ## 5. Trade-offs we'd defend
 
 | We chose | Over | What it costs us |
 |---|---|---|
-| **More false alarms** | Missing real errors | Some good invoices will wait for a person. If too many do, users will start rechecking everything again, so we track it. |
-| **Named checks** | A confidence score | It looks less clever. But "Total doesn't match lines" tells you what to do, and "82% confident" doesn't. |
-| **Fast first result** | Deep integration | Users still copy approved invoices into their accounting system. |
-| **A person approves everything** | Full automation | We save checking time, not all of the work. |
+| More false alarms | Missing real errors | Some good invoices will wait for a person. If too many do, users will start rechecking everything again, so we track it. |
+| Named checks | A confidence score | It looks less clever. But a manager can act on "Total doesn't match lines", and can't do much with "82% confident". |
+| Fast first result | Deep integration | Users still copy approved invoices into their accounting system. |
+| A person approves everything | Full automation | We save checking time, not all of the work. |
 
 ## 6. What could prove us wrong
 
-- **Our interviewees are comfortable with AI.** Less technical managers may quit after one mistake. If so, preventing the first error matters more than showing the checks.
-- **Checking may still take too long.** P2 would drop a tool if checking it took almost as much work as doing the job by hand. If our "Needs you" group is too big, we fail this test.
-- **Neither is a full-time invoice reviewer.** We need to hear from someone who handles bills or reimbursements regularly.
-- **Notion AI caught all three problems in our test.** If general AI tools keep improving, finding errors stops being special. We'd then depend on the queue, the approval rules and the log.
-- **We tested each tool once per task.** ChatGPT might catch the $100 error on another try. Our case rests on showing which checks ran, not on ChatGPT always failing.
-- **The prototype's matching is simple.** It compares the first word of the vendor name and only looks inside one batch. Real invoices need better matching against past ones.
+- Our interviewees are comfortable with AI. Less technical managers may quit after one mistake, and then preventing the first error would matter more than showing the checks.
+- Checking may still take too long. P2 would drop a tool if checking it took almost as much work as doing the job by hand. If our "Needs you" group is too big, we fail this test.
+- Neither interviewee is a full-time invoice reviewer. We need to hear from someone who handles bills or reimbursements regularly.
+- Notion AI caught all three problems in our test. If general AI tools keep improving, finding errors stops being special, and we'd depend on the queue, the approval rules and the log.
+- We tested each tool once per task. ChatGPT might catch the $100 error on another try. Our case for showing which checks ran holds either way.
+- The prototype's matching is simple. It compares the first word of the vendor name and only looks inside one batch. Real invoices need better matching against past ones.
 
-How we'd measure success is in [05_metrics_and_experiment.md](05_metrics_and_experiment.md).
+We cover how to measure success in [05_metrics_and_experiment.md](05_metrics_and_experiment.md).
