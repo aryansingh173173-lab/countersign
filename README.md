@@ -9,19 +9,25 @@ AntBox Product Intern take-home: **The Week-3 AI Trust Cliff**
 - **Our bet:** people don't need an AI that is always right. They need to see what it checked, so they know where to look.
 - **What we built:** a queue that sorts invoices into **Ready to approve**, **Needs you** and **Can't read**, shows the source of every amount, and records each decision.
 
+**The main trade-off:** we accept more false alarms to avoid missing real errors. A person approves everything, so we save checking time but not all of the work.
+
+![Countersign showing that Meridian's lines add up to $955 while its total says $1,055](assets/countersign-invoice-review.png)
+
 ## Try the prototype
 
 **Live link:** https://aryansingh173173-lab.github.io/countersign/prototype/
 
-After step 1, a yellow guide at the top of the app takes you to the key screens:
+The tour takes about 5 minutes. After step 1, a yellow guide at the top of the app takes you to the key screens:
 
 1. Click **Try 6 sample invoices** to see the sorted queue.
 2. Open **Northgate Courier**. Three checks pass, and the fourth says there is no purchase order to compare. Next to each amount is a picture cut from the invoice. Select one to see it on the page.
 3. Open **Kestrel**, a scan we can't read. Type the amount, or ask for a clearer copy.
 4. Open **Brightline**, where two invoices look like the same order. Keep one, or say they are separate.
-5. Open **Halden**, where two policies disagree. What happens next depends on your choice. Under January, the Ops Manager can approve it. Under August, it goes back to the vendor first, and then to the Finance Director. You can play both roles.
+5. Open **Halden**, where two policies disagree. The app tells you the choice applies to the whole batch. Under January, the Ops Manager can approve it. Under August, it goes back to the vendor first, and then to the Finance Director. You can play both roles.
 6. Open **Meridian**, correct $1,055.00 to $955.00 and approve it. Then open the **Decision log**.
 7. Decide the rest to see the batch summary: what you approved, and what you kept out of payment.
+
+To run it again, select **Start over** in the yellow bar.
 
 **Try to break it:** on Meridian, enter $999.00 and keep it. The app lets you, but it never calls that a pass.
 

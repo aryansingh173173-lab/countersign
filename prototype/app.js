@@ -16,7 +16,7 @@ const INV = [
   rep:{total:79000,img:'A4R_invoice',lines:[['Office cleaning, December',4,14500],['Deep clean, kitchen',1,21000]]}}
 ];
 const NAMES={sum:'Lines add up to the total',dup:'Not a duplicate',po:'Matches the purchase order',lim:'Within approval limit'}, SHORT={sum:'Total',dup:'Duplicate',po:'PO',lim:'Limit'};
-const ROLE={ops:'Ops Manager',fd:'Finance Director'}, KEY='countersign-v2';
+const ROLE={ops:'Ops Manager',fd:'Finance Director'}, KEY='countersign-v3';
 const $=s=>document.querySelector(s), byId=id=>INV.find(i=>i.id===id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -38,6 +38,8 @@ const digits=s=>s.replace(/\D/g,''), brand=v=>v.toLowerCase().split(' ')[0];
 const items=i=>V(i).lines?V(i).lines.map(l=>l[1]+'x'+l[2]).sort().join():null;
 // Possible duplicate: same first word of the vendor name, plus at least 2 of number, total and items.
 const alike=(a,b)=>[['invoice number',digits(V(a).no)===digits(V(b).no)],['total',total(a)!==null&&total(a)===total(b)],['items',items(a)!==null&&items(a)===items(b)]].filter(x=>x[1]).map(x=>x[0]);
+const numNote=(i,o)=>{const a=V(i).no,b=V(o).no,p=[a,b].map(x=>x.replace(/\d.*$/,'')).find(Boolean);return a===b?`Both have the number ${a}.`:`Both invoice numbers contain ${digits(a)}.${p?` One includes the prefix ${p}`:''}${p?'.':''}`};
+const dupText=(i,o)=>{const k=alike(i,o),m=k.filter(x=>x!=='invoice number');return`${m.length?`Same ${m.join(' and ')} as ${o.vendor} ${V(o).no}.`:`Looks like ${o.vendor} ${V(o).no}.`}${k.includes('invoice number')?` ${numNote(i,o)}`:''}`};
 const twin=i=>INV.find(o=>o!==i&&st(o).status!=='rejected'&&brand(o.vendor)===brand(i.vendor)&&alike(i,o).length>1);
 // Purchase order: quantity, unit price and total are compared separately.
 function poDiff(i){const l=V(i).lines[0],d={q:l[1]-PO.qty,unit:l[2],u:(l[2]-PO.unit)/PO.unit*100,t:(total(i)-PO.total)/PO.total*100};d.worst=Math.max(Math.abs(d.u),Math.abs(d.t));return d}
@@ -62,7 +64,7 @@ function checks(i){
   else c.sum=['needs',P===t?`The lines add up to ${usd(sum)}, but the total says ${usd(t)}.`:`The lines add up to ${usd(sum)} and the invoice shows ${usd(P)}. ${usd(t)} matches neither.`];
   const tw=twin(i);
   if(t===null) c.dup=['unknown','We need the total to compare it with other invoices.'];
-  else if(tw) c.dup=st(i).dup==='separate'?['over',`It has the same ${alike(i,tw).join(', ')} as ${tw.vendor} ${V(tw).no}. It was marked as a separate order.`]:['needs',`Same ${alike(i,tw).join(', ')} as ${tw.vendor} ${V(tw).no}.`];
+  else if(tw) c.dup=st(i).dup==='separate'?['over',`${dupText(i,tw)} It was marked as a separate order.`]:['needs',dupText(i,tw)];
   else c.dup=['pass','No other invoice in this batch matches it.'];
   if(!i.po) c.po=['na','No PO to compare. Nothing on the invoice refers to one.'];
   else{
@@ -122,15 +124,19 @@ function headline(i){
 // Log. record() stores a snapshot, so a decision can be undone without erasing history. note() is for events that change nothing.
 const polName=()=>!S.policy?'both policies agree':S.policy==='unsure'?'August 2026 (stricter one, not confirmed)':POL[S.policy].name;
 const chkText=i=>[['pass','Passed'],['over','Overridden'],['needs','Still open'],['unknown',"Couldn't check"],['na','Nothing to compare']].map(([s,n])=>{const k=having(i,s).map(([k])=>SHORT[k]);return k.length?`${n}: ${k.join(', ')}`:''}).filter(Boolean).join('. ')+`. Policy: ${polName()}.`;
-const push=e=>S.log.push({t:Date.now(),who:S.role,reason:'',fb:[],before:'',ctx:'',undone:false,...e});
+// Each entry keeps the exact document it was about, so a replacement is never confused with the first version.
+const about=i=>i?{no:V(i).no,ver:st(i).rep?'Replacement':'First version',amt:total(i)}:{no:'',ver:'',amt:null};
+const push=e=>S.log.push({t:Date.now(),who:S.role,reason:'',fb:[],before:'',ctx:'',pol:'',undone:false,...about(e.id&&byId(e.id)),...e});
 function record(i,action,detail,reason,fb,change,ctx){
   const before=JSON.stringify({inv:S.inv,policy:S.policy});
   change();
-  push({id:i?i.id:null,action,detail,reason:reason||'',fb:fb||[],before,ctx:ctx?chkText(i):''});
+  push({id:i?i.id:null,action,detail,reason:reason||'',fb:fb||[],before,ctx:ctx?chkText(i):'',pol:ctx?polName():''});
   ui.form=null; ui.err=''; ui.copied=false; ui.doc=ui.box=null; save();
 }
 const note=(i,action,detail)=>{push({id:i.id,action,detail});save()};
-const track=()=>{const r={sum:[0,0],dup:[0,0],po:[0,0],lim:[0,0]}; S.log.filter(e=>!e.undone).forEach(e=>e.fb.forEach(([k,a])=>{r[k][1]++; if(a)r[k][0]++})); return r};
+// A flag is one problem on one version of an invoice. However many steps it takes to settle, it counts once, by its last answer.
+const flags=()=>{const m={}; S.log.filter(e=>!e.undone).forEach(e=>e.fb.forEach(([k,a])=>{m[`${k}|${k==='dup'?brand(byId(e.id).vendor):e.id}|${e.ver}`]=[k,a]})); return Object.values(m)};
+const track=()=>{const r={sum:[0,0],dup:[0,0],po:[0,0],lim:[0,0]}; flags().forEach(([k,a])=>{r[k][1]++; if(a)r[k][0]++}); return r};
 const trackLine=k=>{const[a,n]=track()[k];return`${SHORT[k]} check: you agreed with ${a} of ${n} ${n===1?'flag':'flags'}.`};
 let tt; const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),5000)};
 
@@ -155,17 +161,18 @@ function reasonForm(i,kind){
   const title={reject:'Reject this invoice?',anyway:`Approve ${t} with an exception?`,sumok:`Keep ${t}?`,fdok:`Approve ${t} to ${v}?`}[kind];
   const go={reject:'Reject invoice',anyway:`Approve ${t}`,sumok:`Keep ${t}`,fdok:`Approve ${t} to ${v}`}[kind];
   return`<div class="box warn"><h2>${title}</h2>${kind==='fdok'?excBox(i)+BANK:kind==='anyway'?excBox(i):kind==='sumok'?`<p>The lines add up to ${usd(lineSum(i))}. We'll keep showing the ${usd(Math.abs(total(i)-lineSum(i)))} difference as an exception, here and in the log.</p>`:''}
-  <div class="field"><label for="reason">Reason</label><select id="reason"><option value="">Choose one</option>${opt.map(o=>`<option>${o}</option>`).join('')}</select>${err()}</div>
+  <div class="field"><label for="reason">Reason</label><select id="reason"><option value="">Choose one</option>${opt.map(o=>`<option>${o}</option>`).join('')}</select><div id="otherbox" hidden><label for="other">What happened?</label><input id="other" maxlength="120" autocomplete="off"></div>${err()}</div>
   <div class="acts">${btn('do-'+kind,go,'main')}${btn('cancel','Go back')}</div></div>`;
 }
 const amtField=label=>`<div class="field"><label for="amt">${label}</label><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00" ${ui.err?'aria-describedby="err" aria-invalid="true"':''}>${err()}</div>`;
 // Messages. The app never sends anything, so copying and sending are separate steps and separate log entries.
-const askWhy=i=>total(i)===null?"We can't read the amounts":checks(i).sum[0]==='needs'?`The total and the lines differ by ${usd(Math.abs(V(i).total-lineSum(i)))}`:`The total is ${gap(i)}`;
+const unread=i=>!V(i).lines;
+const askWhy=i=>unread(i)?(total(i)===null?"We can't read the amounts":"We can't read the line amounts"):checks(i).sum[0]==='needs'?`The total and the lines differ by ${usd(Math.abs(V(i).total-lineSum(i)))}`:`The total is ${gap(i)}`;
 function message(i,kind){
   const v=V(i),t=total(i),end='\n\nThank you,\nTidewell Goods';
   if(kind==='tofd')return`${i.vendor} ${v.no}: ${usd(t)}, due ${v.due}.\n${Object.entries(checks(i)).filter(([k,x])=>x[0]!=='na').map(([k,x])=>`${NAMES[k]}: ${x[1]}`).join('\n')}\nPlease approve or reject.`;
   if(kind==='remind')return`Hello,\n\nA reminder about invoice ${v.no}. ${st(i).ask.why}. It is on hold until we hear from you.${end}`;
-  if(t===null)return`Hello,\n\nWe can't read the amounts on invoice ${v.no}, dated ${v.date}. Could you send a clearer copy?${end}`;
+  if(unread(i))return`Hello,\n\nWe can't read the ${t===null?'amounts':'line amounts'} on invoice ${v.no}, dated ${v.date}. Could you send a clearer copy?${end}`;
   if(checks(i).sum[0]==='needs')return`Hello,\n\nInvoice ${v.no} has a total of ${usd(v.total)}, but its lines add up to ${usd(lineSum(i))}. Could you confirm the right amount or send a corrected invoice?${end}`;
   return`Hello,\n\nInvoice ${v.no} charges ${usd(poDiff(i).unit)} each, but ${PO.no} was for ${usd(PO.unit)}. The total is ${usd(t)} instead of ${usd(PO.total)}. Could you explain the difference or send a corrected invoice?${end}`;
 }
@@ -174,6 +181,14 @@ function handoff(i,kind){
   return`<div class="box warn"><h2>${h}</h2><p>This app doesn't send messages. Copy it, send it yourself${kind==='remind'?'.':', then mark it as sent.'}</p>
   <div class="field wide"><label for="msg">Message</label><textarea id="msg" rows="8" readonly>${esc(message(i,kind))}</textarea></div>
   <div class="acts">${btn('copy','Copy message',c?'':'main',kind)}${kind==='remind'?'':btn('sent',"I've sent it",c?'main':'',kind)}${btn('cancel','Go back')}</div></div>`;
+}
+function policyForm(k){ // a policy changes the rules for the whole batch, so say so before applying it
+  const p=k==='jan'?POL.jan:POL.aug,hit=INV.filter(i=>st(i).status==='open'&&conflict(i)).map(i=>esc(i.vendor));
+  return`<div class="box warn"><h2>${k==='unsure'?'Use the stricter policy for now?':`Apply the ${p.name} policy to this batch?`}</h2>
+  ${k==='unsure'?`<p>That is ${p.name}. The log will say it wasn't confirmed.</p>`:''}<ul class="steps"><li>Ops Managers can approve up to ${usd0(p.limit)}.</li><li>${k==='jan'?`Price differences up to ${p.tol}% are allowed.`:`Price differences above ${p.tol}% go back to the vendor.`}</li></ul>
+  <p>It applies to every invoice that isn't decided yet, and we check them all again. The two policies give different answers for: ${hit.join(', ')}.</p>
+  ${k==='jan'?'<p><strong>This is the older policy, and it allows more.</strong> In the real product, the Finance Director would have to confirm it. In this demo you can go on.</p>':''}
+  <div class="acts">${btn('policy','Apply to this batch','main',k)}${btn('cancel','Go back')}</div></div>`;
 }
 const cmpRow=(n,a,b,same=a===b)=>`<tr${n==='Vendor'?'':' class="nw"'}><th scope="row">${n}</th><td>${a}</td><td>${b}</td><td class="r"><span class="tag ${same?'na':'needs'}">${same?'Same':'Differs'}</span></td></tr>`;
 const poTable=i=>`<table class="facts num cmp"><thead><tr><th></th><th scope="col">${V(i).no}</th><th scope="col">${PO.no}</th><th></th></tr></thead><tbody>${cmpRow('Quantity',V(i).lines[0][1],PO.qty)}${cmpRow('Unit price',usd(V(i).lines[0][2]),usd(PO.unit))}${cmpRow('Total',usd(total(i)),usd(PO.total))}</tbody></table>`;
@@ -187,6 +202,7 @@ function panel(i){
   if(f&&f.kind==='amount')return`<div class="box warn"><h2>Correct the total</h2><p>Type the amount you expect to pay. The checks will run again.</p>${amtField('Correct total, in dollars')}<div class="acts">${btn('do-amount','Save and check again','main')}${btn('cancel','Go back')}</div></div>`;
   if(f&&f.kind==='big')return`<div class="box warn"><h2>Approve ${usd(t)} to ${esc(i.vendor)}?</h2><p>This is above $1,000, so please check the amount and the vendor once more.</p>${excBox(i)}${BANK}<div class="acts">${btn('do-approve',`Approve ${usd(t)} to ${esc(i.vendor)}`,'main')}${btn('cancel','Go back')}</div></div>`;
   if(f&&f.kind==='sep')return`<div class="box warn"><h2>What did we get wrong?</h2><p>We'll treat these as two separate invoices. Your answer won't change future checks automatically.</p><div class="field"><label for="reason">Reason (optional)</label><select id="reason"><option value="">Skip this</option><option>Separate orders</option><option>Wrong vendor match</option><option>Other</option></select></div><div class="acts">${btn('separate','Save as separate invoices','main')}${btn('cancel','Go back')}</div></div>`;
+  if(f&&f.kind.startsWith('pol-'))return policyForm(f.kind.slice(4));
   if(f)return reasonForm(i,f.kind);
   if(s.status==='vendor')return`<div class="box warn"><p>It stays on hold until they answer. It isn't rejected, and it isn't in any approved total.</p>
     <table class="facts num"><tbody><tr><td>Why we asked</td><td class="r wrap">${esc(s.ask.why)}</td></tr><tr><td>Asked on</td><td class="r">${new Date(s.ask.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</td></tr><tr><td>Amount on hold</td><td class="r">${t===null?'Unknown':usd(t)}</td></tr></tbody></table>
@@ -195,7 +211,7 @@ function panel(i){
   if(t===null)return`<div class="box warn"><p>It isn't included in any total. Type the amount from the original, or ask Kestrel for a clearer copy.</p>${amtField('Total on the original, in dollars')}
     <div class="acts">${btn('do-amount','Enter amount','main')}${ask('Ask for a clearer copy')}${rej}</div></div>`;
   if(c.dup[0]==='needs'){const o=twin(i),q=x=>V(x).lines.map(l=>`<span class="nw">${l[1]} × ${usd(l[2])}</span>`).join('<br>'),r=(n,a,b)=>cmpRow(n,a,b).replace(/tag \w+/,a===b?'tag needs':'tag na');
-    return`<div class="box warn"><h2>Same items, quantities, prices and due date</h2><p>The vendor name, invoice number and date are written differently.</p>
+    return`<div class="box warn"><h2>Same items, quantities, prices and due date</h2><p>${numNote(i,o)} The vendor name and date are different.</p>
     <table class="facts num cmp"><tbody>${r('Total',usd(t),usd(total(o)))}${r('Items',q(i),q(o))}${r('Due',v.due,V(o).due)}${r('Number',v.no,V(o).no)}${r('Vendor',esc(i.vendor),esc(o.vendor))}${r('Date',v.date,V(o).date)}</tbody></table>
     <div class="acts">${btn('keep',`Keep ${v.no}, reject ${V(o).no}`,'main',i.id+'|'+o.id)}${btn('keep',`Keep ${V(o).no}, reject ${v.no}`,'',o.id+'|'+i.id)}${btn('form','These are separate orders','','sep')}</div></div>`}
   if(c.sum[0]==='needs'){const L=lineSum(i),d=usd(Math.abs(t-L)),own=t!==v.total;
@@ -204,7 +220,7 @@ function panel(i){
     <div class="acts">${btn('use-lines',`Correct the total to ${usd(L)}`,'main')}${btn('form','Enter another amount','','amount')}${btn('form',`Keep ${usd(t)}`,'','sumok')}${ask()}${rej}</div></div>`}
   if(conflict(i)){const row=p=>`<div><b>${p.name}</b><p class="small">You can approve up to ${usd0(p.limit)}.${i.po?`<br>${p===POL.jan?`Price differences up to ${p.tol}% are allowed.`:`Price differences above ${p.tol}% go back to the vendor.`}`:''}</p><button class="src" data-act="show" data-arg="${p.img}|auto">See the policy</button></div>`;
     return`<div class="box warn"><p>This invoice is ${usd(t)}${i.po?`, ${poDiff(i).t.toFixed(1)}% over the purchase order`:''}. Which policy is in force?</p><div class="pair">${row(POL.jan)}${row(POL.aug)}</div>
-    <div class="acts">${btn('policy','Use August 2026','main','aug')}${btn('policy','Use January 2026','','jan')}${btn('policy',"I'm not sure",'','unsure')}</div></div>`}
+    <div class="acts">${btn('form','Use August 2026','main','pol-aug')}${btn('form','Use January 2026','','pol-jan')}${btn('form',"I'm not sure",'','pol-unsure')}</div></div>`}
   const unsure=S.policy==='unsure'?"<p>You weren't sure which policy applies, so we used the stricter one.</p>":'';
   if(c.po[0]==='needs')return`<div class="box warn"><p>${usd(t)} is ${gap(i)}.${c.lim[0]==='needs'?` It is also above your ${usd0(pol().limit)} limit.`:''}</p>${poTable(i)}
     <ol class="steps"><li><b>Now:</b> the vendor explains the difference or sends a corrected invoice.</li><li>We check the new amount.</li><li>If it is still above your limit, the Finance Director decides.</li></ol><p>Nobody can approve it before step 1, including the Finance Director.</p>${unsure}<div class="acts">${ask('Ask the vendor','main')}${rej}</div></div>`;
@@ -223,27 +239,28 @@ function docs(i){ // [tab label, image]. Recomputed from the current amount, so 
 function viewInv(i){
   const v=V(i),c=checks(i),D=docs(i),t=total(i),cur=D.find(d=>d[1]===ui.doc)||D[0],T=track(),nx=nextFor(i),bad=v.lines&&v.total!==lineSum(i),s=st(i).status;
   const L={pass:'Passed',needs:s==='open'||s==='fd'?'Needs you':'Flagged',over:'Overridden',unknown:"Couldn't check",na:'No PO'},marks=ui.box?[ui.box]:autoMarks(cur[1]);
+  const done=s==='approved'||s==='rejected',fold=(h,x)=>done?`<details class="box"><summary>${h}</summary>${x}</details>`:`<div class="box"><h2>${h}</h2>${x}</div>`;
   return`<div class="crumbs"><a href="#/queue">Back to invoices</a>${nx&&s==='open'&&S.role==='ops'?`<a href="#/inv/${nx.id}">Skip to ${esc(nx.vendor)}</a>`:''}</div><div class="detail"><section class="doc" id="doc" aria-label="Source document">
    ${D.length>1?`<div class="tabs">${D.map(d=>`<button data-act="tab" data-arg="${d[1]}" aria-pressed="${d===cur}">${esc(d[0])}</button>`).join('')}</div>`:''}
    <div class="page"><img src="img/${cur[1]}.png" width="1000" height="1000" alt="Source document: ${esc(cur[0])}">${marks.map(b=>`<div class="mark${ui.box?' hit':''}" style="left:${b[0]/10}%;top:${b[1]/10}%;width:${b[2]/10}%;height:${b[3]/10}%"></div>`).join('')}</div>
    <p class="small under"><a href="img/${cur[1]}.png" target="_blank" rel="noopener">Open full size</a></p></section>
-  <section><p class="soft">${esc(i.vendor)}, ${esc(v.no)}${late(i)&&group(i)!=='done'?` <span class="tag needs">${late(i)}</span>`:''}${st(i).rep?' <span class="tag na">Replacement, simulated</span>':''}</p><h1 tabindex="-1">${headline(i)}</h1>${panel(i)}
-   <div class="box"><h2>Checks we ran</h2><ul class="checks">${Object.entries(c).map(([k,x])=>`<li><span class="tag ${x[0]}">${L[x[0]]}</span><div><b>${NAMES[k]}</b><br>${esc(x[1])}${T[k][1]?`<br><span class="soft small">Track record: you agreed with ${T[k][0]} of ${T[k][1]} ${T[k][1]===1?'flag':'flags'}.</span>`:''}</div></li>`).join('')}</ul></div>
-   <div class="box"><h2>What we read, and where</h2><p class="soft small">Each picture is cut from the document. Select one to see it on the page.</p><table class="facts num read"><tbody>
+  <section><p class="soft">${esc(i.vendor)}, ${esc(v.no)}${v.no!==i.no?`, replaces ${esc(i.no)}`:''}${late(i)&&group(i)!=='done'?` <span class="tag needs">${late(i)}</span>`:''}${st(i).rep?' <span class="tag na">Replacement, simulated</span>':''}</p><h1 tabindex="-1">${headline(i)}</h1>${panel(i)}
+   ${fold('Checks we ran',`<ul class="checks">${Object.entries(c).map(([k,x])=>`<li><span class="tag ${x[0]}">${L[x[0]]}</span><div><b>${NAMES[k]}</b><br>${esc(x[1])}${T[k][1]?`<br><span class="soft small">Track record: you agreed with ${T[k][0]} of ${T[k][1]} ${T[k][1]===1?'flag':'flags'}.</span>`:''}</div></li>`).join('')}</ul>`)}
+   ${fold('What we read, and where',`<p class="soft small">Each picture is cut from the document. Select one to see it on the page.</p><table class="facts num read"><tbody>
     ${v.lines?v.lines.map((l,k)=>`<tr><td>${esc(l[0])}<br><span class="soft small">${l[1]} × ${usd(l[2])}</span></td><td class="r">${usd(l[1]*l[2])}</td><td class="r">${snip(v.img,amt(k),l[0])}</td></tr>`).join(''):`<tr><td colspan="2">Line amounts</td><td class="r">Unreadable</td></tr>`}
     <tr><th scope="row">Total${st(i).total!==null?`<br><span class="soft small">Entered by you${v.total!==null?`. The invoice shows ${usd(v.total)}`:''}</span>`:''}</th><th class="r">${t===null?'Unreadable':usd(t)}</th><td class="r">${snip(v.img,totBox(v),v.total===null?'blurred total':'total',bad||v.total===null,totCrop(v))}</td></tr>
     ${i.po?`<tr><td>${PO.no} unit price</td><td class="r">${usd(PO.unit)}</td><td class="r">${snip(PO.img,[690,416,95,40],PO.no+' unit price')}</td></tr><tr><td>${PO.no} total</td><td class="r">${usd(PO.total)}</td><td class="r">${snip(PO.img,totalBox(1),PO.no+' total')}</td></tr>`:''}
     <tr><td>Due${late(i)?`<br><span class="soft small">${late(i)}</span>`:''}</td><td class="r">${v.due}</td><td class="r">${v.img==='A4_invoice'?snip(v.img,[770,216,190,42],'due date'):snip(v.img,[600,228,355,34],'due date',false,[770,228,185,34])}</td></tr>
-   </tbody></table></div></section></div>`;
+   </tbody></table>`)}</section></div>`;
 }
 const span=ms=>{const s=Math.round(ms/1000);return s<60?`${s} s`:`${Math.floor(s/60)} min ${s%60} s`};
 function viewSummary(){
   const ok=INV.filter(i=>st(i).status==='approved'),k=keptOut(),w=[...inGroup('vendor'),...inGroup('wait')],sum=a=>a.reduce((s,v)=>s+v,0),ms=Math.max(...S.log.map(e=>e.t))-S.t0;
-  const no=S.log.filter(e=>!e.undone).flatMap(e=>e.fb).filter(f=>!f[1]).length,x=ok.filter(i=>exceptions(i).length).length;
+  const no=flags().filter(f=>!f[1]).length,x=ok.filter(i=>exceptions(i).length).length;
   return`<section class="done"><div class="figs num"><div><span>Approved, ${ok.length} ${ok.length===1?'invoice':'invoices'}</span><b>${usd(sum(ok.map(total)))}</b></div><div class="kept"><span>Kept out of payment</span><b>${usd(sum(k.map(x=>x[1])))}</b></div>${w.length?`<div><span>On hold, ${w.length} waiting</span><b>${usd(sum(w.map(i=>total(i)||0)))}${w.some(i=>total(i)===null)?' + unknown':''}</b></div>`:S.t0&&ms>0&&ms<36e5?`<div><span>First result to last decision</span><b>${span(ms)}</b></div>`:''}</div>
    ${k.length?`<table class="facts num"><tbody>${k.map(x=>`<tr><td>${esc(x[0])}</td><td class="r">${usd(x[1])}</td></tr>`).join('')}</tbody></table>`:''}
    <p>${x?`${x} ${x===1?'invoice was':'invoices were'} approved with an exception. `:''}${no?`You disagreed with ${no} ${no===1?'flag':'flags'}. `:''}Every decision is in the log. Nothing has been paid.</p>
-   <div class="acts"><a class="btn main" href="#/log">See the log</a>${btn('csv','Download as CSV')}${btn('reset','Start over')}</div></section>`;
+   <div class="acts"><a class="btn main" href="#/log">See the log</a>${btn('csv','Download as CSV')}${btn('restart','Start over')}</div></section>`;
 }
 const ORDER=['ready','exc','needs','cant','vendor','wait','done'];
 const progress=()=>{const o=['done','wait','vendor','exc','ready','needs','cant'],a=INV.map(group).sort((x,y)=>o.indexOf(x)-o.indexOf(y));return`<div class="prog"><span class="num">${decided()} of ${INV.length} decided</span><div aria-hidden="true">${a.map(g=>`<i class="p-${g}"></i>`).join('')}</div></div>`};
@@ -258,10 +275,10 @@ function viewQueue(){
 function viewLog(){
   const T=track(),last=[...S.log].reverse().find(e=>!e.undone&&e.before);
   return`<div class="top"><h1 tabindex="-1">Decision log</h1>${S.log.length?btn('csv','Download as CSV'):''}</div>
-  <h2 style="margin-top:24px">How each check is doing</h2><p class="soft">Based on what you decided when a check raised a flag.</p>
+  <h2 style="margin-top:24px">How each check is doing</h2><p class="soft">Each problem counts once, by your final answer, however many steps it took.</p>
   <div class="track">${Object.keys(NAMES).map(k=>`<div><span class="small">${NAMES[k]}</span><b class="num">${T[k][1]?`You agreed with ${T[k][0]} of ${T[k][1]}`:'No flags decided yet'}</b></div>`).join('')}</div>
   <h2 style="margin-top:28px">Decisions</h2>${S.log.length?`<div class="group scroll" style="margin-top:12px"><table class="log"><thead><tr><th>When</th><th>Who</th><th>Invoice</th><th>What happened</th><th>Reason</th><th>Checks and policy then</th><th></th></tr></thead><tbody>
-  ${[...S.log].reverse().map(e=>{const i=e.id&&byId(e.id);return`<tr class="${e.undone?'undone':''}"><td class="num">${new Date(e.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${ROLE[e.who]}</td><td>${i?`${esc(i.vendor)}<br><span class="small">${i.no}</span>`:'All invoices'}</td><td><b>${esc(e.action)}</b><br>${esc(e.detail)}</td><td>${esc(e.reason||(e.before?'None given':''))}</td><td class="small">${esc(e.ctx)}</td><td>${e===last?'<button class="link" data-act="undo">Undo</button>':e.undone?'Undone':''}</td></tr>`}).join('')}</tbody></table></div><p class="soft small" style="margin-top:10px">Undoing adds a new entry. Nothing is erased.</p>`:`<div class="box"><p>No decisions yet. Approve, correct or reject an invoice and it will appear here.</p><div class="acts"><a class="btn main" href="#/queue">Go to invoices</a></div></div>`}`;
+  ${[...S.log].reverse().map(e=>{const i=e.id&&byId(e.id);return`<tr class="${e.undone?'undone':''}"><td class="num">${new Date(e.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${ROLE[e.who]}</td><td>${i?`${esc(i.vendor)}<br><span class="small">${esc(e.no)}${e.ver==='Replacement'?`<br>${e.no===i.no?'Replacement copy':`Replaces ${i.no}`}`:''}</span>`:'All undecided invoices'}</td><td><b>${esc(e.action)}</b><br>${esc(e.detail)}</td><td>${esc(e.reason||(e.before?'None given':''))}</td><td class="small">${esc(e.ctx)}</td><td>${e===last?'<button class="link" data-act="undo">Undo</button>':e.undone?'Undone':''}</td></tr>`}).join('')}</tbody></table></div><p class="soft small" style="margin-top:10px">Undoing adds a new entry. Nothing is erased.</p>`:`<div class="box"><p>No decisions yet. Approve, correct or reject an invoice and it will appear here.</p><div class="acts"><a class="btn main" href="#/queue">Go to invoices</a></div></div>`}`;
 }
 const viewStart=()=>`<div class="hero"><div class="start"><h1 tabindex="-1">See which invoices are safe to approve</h1><p>Add a batch of invoices. We check each one, show you where every number came from, and tell you which ones need you.</p>
   <div class="acts">${btn('begin','Try 6 sample invoices','main')}<button class="btn" disabled aria-describedby="upnote">Upload invoices</button></div><p class="small soft" id="upnote">Uploading your own files isn't available in this demo. The samples need no setup.</p></div>
@@ -272,7 +289,7 @@ const viewReading=()=>`<div class="start"><h1 tabindex="-1">Checking your invoic
 // Guide for reviewers. It is part of the prototype, not the product.
 const moved=id=>st(byId(id)).status!=='open';
 const GUIDE=[['Clean invoice','#/inv/A2',()=>S.seen.A2],["Scan we can't read",'#/inv/A4',()=>st(byId('A4')).total!==null||st(byId('A4')).rep||moved('A4')],['Duplicate','#/inv/A1',()=>!!st(byId('A1')).dup||moved('A1')||moved('A3')],['Policies that disagree','#/inv/B1',()=>!!S.policy||moved('B1')],['Correct, then approve','#/inv/A5',()=>st(byId('A5')).status==='approved'],['Decision log','#/log',()=>S.seen.log]];
-const viewGuide=()=>`<div class="gbar"><b>Prototype guide</b><ol>${GUIDE.map(([n,h,d],k)=>`<li><a href="${h}"${location.hash===h?' aria-current="page"':''}><span class="n${d()?' ok':''}">${d()?'✓':k+1}</span>${n}${d()?'<span class="vh"> (done)</span>':''}</a></li>`).join('')}</ol><button class="link small" data-act="guide">Hide</button></div>`;
+const viewGuide=()=>`<div class="gbar"><b>Prototype guide</b><ol>${GUIDE.map(([n,h,d],k)=>`<li><a href="${h}"${location.hash===h?' aria-current="page"':''}><span class="n${d()?' ok':''}">${d()?'✓':k+1}</span>${n}${d()?'<span class="vh"> (done)</span>':''}</a></li>`).join('')}</ol><button class="link small" data-act="restart">Start over</button><button class="link small" data-act="guide">Hide</button></div>`;
 
 function render(focus){
   const h=location.hash||'#/queue',m=h.match(/^#\/inv\/(\w+)$/),i=m&&byId(m[1]);
@@ -283,7 +300,8 @@ function render(focus){
 }
 function begin(then){ui.step=0;render(true);const go=()=>{ui.step++;if(ui.step<STEPS.length){render();setTimeout(go,650)}else{delete ui.step;S.started=true;S.t0=Date.now();save();if(then)location.hash=then;render(true)}};setTimeout(go,900)}
 const here=()=>{const m=location.hash.match(/^#\/inv\/(\w+)$/);return m&&byId(m[1])};
-const needReason=()=>{const v=$('#reason').value;if(!v){ui.err='Choose a reason so the log makes sense later.';render();$('#reason').focus()}return v};
+const needReason=()=>{const v=$('#reason').value,o=v==='Other'&&$('#other').value.trim();if(v&&(v!=='Other'||o))return o?`Other: ${o}`:v;ui.err=v?'Add a few words, so the log makes sense later.':'Choose a reason so the log makes sense later.';render();if(v){$('#reason').value=v;showOther();$('#other').focus()}else $('#reason').focus();return''};
+const showOther=()=>{const b=$('#otherbox');if(b)b.hidden=$('#reason').value!=='Other'};
 function cents(){const v=$('#amt').value.trim().replace(/^\$/,'').replace(/,/g,'');if(!/^\d{1,7}(\.\d{1,2})?$/.test(v)||+v<=0){ui.err='Enter an amount above zero, like 790.00.';render();$('#amt').focus();return null}return Math.round(+v*100)}
 function approve(i,reason){
   const b=blockers(i);if(b.length){ui.form=null;render(true);toast(`This can't be approved yet: ${b.map(k=>NAMES[k].toLowerCase()).join(', ')}.`);return}
@@ -296,7 +314,9 @@ const REJECT_FB={'Wrong amount':['sum','po'],'Duplicate':['dup'],'Breaks our pol
 
 const ACT={
   begin(){begin(/^#\/inv\//.test(location.hash)?null:'#/queue')},
-  reset(){S=fresh();ui={doc:null,box:null,form:null,err:''};save();location.hash='#/queue';render(true);toast('Everything is reset.')},
+  restart(){const n=S.log.filter(e=>!e.undone&&e.before).length;if(!n)return ACT.reset();$('#resetnote').textContent=`This clears ${n===1?'your 1 decision':`all ${n} decisions`} and the log. It can't be undone.`;$('#reset').showModal()},
+  keepgoing(){$('#reset').close()},
+  reset(){if($('#reset').open)$('#reset').close();S=fresh();ui={doc:null,box:null,form:null,err:''};save();location.hash='#/queue';render(true);toast('Everything is reset.')},
   show(a){const[d,b]=a.split('|');if(!docs(here()).some(x=>x[1]===d)){toast("We can't show that source for this invoice.");return}
     ui.doc=d;ui.box=b==='auto'?null:b.split(',').map(Number);render();if(matchMedia('(max-width:820px)').matches)$('#doc').scrollIntoView({block:'start'});else{const e=document.querySelector(`[data-act=show][data-arg="${a}"]`);if(e)e.focus({preventScroll:true})}},
   tab(a){ui.doc=a;ui.box=null;render();const e=document.querySelector(`.tabs [data-arg="${a}"]`);if(e)e.focus({preventScroll:true})},
@@ -310,7 +330,7 @@ const ACT={
     if(k==='tofd'){if(blockers(i).some(b=>b!=='lim'))return;record(i,'Submitted to Finance Director',`${usd(total(i))}. ${by}`,'Above approval limit',[['lim',true]],()=>{st(i).status='fd'},true);toast('Now waiting for the Finance Director.')}
     else{const w=askWhy(i),c=checks(i);record(i,'Waiting for vendor',`${w}. ${by}`,'Needs the vendor to answer',['sum','po'].filter(x=>c[x][0]==='needs').map(x=>[x,true]),()=>{st(i).status='vendor';st(i).ask={why:w,t:Date.now()}},true);toast('On hold until the vendor answers.')}
     render(true)},
-  reply(){const i=here(),was=total(i),r={...i,...i.rep};record(i,'Received a replacement invoice',`${r.no}: ${was===null?'unreadable':usd(was)} to ${usd(r.total)}. The vendor's reply is simulated.`,'Sent by the vendor',[],()=>{Object.assign(st(i),{status:'open',rep:true,total:null,acc:null})});toast('Replacement received. All the checks ran again.');render(true)},
+  reply(){const i=here(),was=total(i),r={...i,...i.rep};record(i,'Received a replacement invoice',`${r.no===i.no?`A clearer copy of ${i.no}`:`${r.no} replaces ${i.no}`}. Total: ${was===null?'unreadable':usd(was)} to ${usd(r.total)}. The vendor's reply is simulated.`,'Sent by the vendor',[],()=>{Object.assign(st(i),{status:'open',rep:true,total:null,acc:null})});toast('Replacement received. All the checks ran again.');render(true)},
   approve(){const i=here();if(total(i)>100000&&!blockers(i).length){ui.form={kind:'big'};render(true)}else approve(i,'')},
   'do-approve'(){approve(here(),'')},
   'do-anyway'(){const r=needReason();if(r)approve(here(),r)},
@@ -323,13 +343,14 @@ const ACT={
     record(i,'Changed the total',`${was===null?'Unreadable':usd(was)} to ${usd(v)}.${V(i).total!==null?` The invoice shows ${usd(V(i).total)}.`:''}`,was===null?'Read from the original':v===lineSum(i)?'Matches the lines':'Entered by hand',bad&&was===V(i).total?[['sum',true]]:[],()=>{st(i).total=v;st(i).acc=null});toast('Saved, and the checks ran again.'+(bad?' '+trackLine('sum'):''));render(true)},
   keep(a){const[k,r]=a.split('|').map(byId);record(r,'Rejected',`${usd(total(r))}. Duplicate of ${V(k).no}.`,'Duplicate',[['dup',true]],()=>{st(r).status='rejected'},true);toast('Saved. '+trackLine('dup'));if(here()!==k)location.hash='#/inv/'+k.id;else render(true)},
   separate(){const i=here(),o=twin(i),r=$('#reason').value;record(i,'Marked as separate orders',`${V(i).no} and ${V(o).no}. The duplicate flag stays visible as overridden.`,r,[['dup',false]],()=>{st(i).dup=st(o).dup='separate'});toast("Got it. We'll treat these as two separate invoices.");render(true)},
-  policy(a){record(null,'Chose a policy',a==='unsure'?'Not sure, so the stricter August 2026 policy applies.':`${POL[a].name} is in force.`,a==='unsure'?'Not sure which is current':'Confirmed by you',[],()=>{S.policy=a});toast('Policy saved. The checks ran again.');render(true)},
-  undo(){const e=[...S.log].reverse().find(x=>!x.undone&&x.before);if(!e)return;const b=JSON.parse(e.before);S.inv=b.inv;S.policy=b.policy;e.undone=true;push({id:e.id,action:'Undone',detail:`${e.action}: ${e.detail}`});save();toast('Undone. Both entries stay in the log.');render(true)},
-  csv(){const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};const rows=[['When','Who','Vendor','Invoice','What happened','Detail','Reason','Checks and policy then','Undone']].concat(S.log.map(e=>{const i=e.id&&byId(e.id);return[new Date(e.t).toISOString(),ROLE[e.who],i?i.vendor:'All',i?i.no:'',e.action,e.detail,e.reason,e.ctx,e.undone?'Yes':'No']}));
+  policy(a){record(null,'Chose a policy',a==='unsure'?'Not sure, so the stricter August 2026 policy applies.':`${POL[a].name} is in force.`,a==='unsure'?'Not sure which is current':a==='jan'?'Older policy, chosen by the Ops Manager in this demo':'Confirmed by the Ops Manager',[],()=>{S.policy=a});toast('Policy saved. The checks ran again.');render(true)},
+  undo(){const e=[...S.log].reverse().find(x=>!x.undone&&x.before);if(!e)return;const b=JSON.parse(e.before);S.inv=b.inv;S.policy=b.policy;e.undone=true;push({id:e.id,no:e.no,ver:e.ver,amt:e.amt,action:'Undone',detail:`${e.action}: ${e.detail}`});save();toast('Undone. Both entries stay in the log.');render(true)},
+  csv(){const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};const rows=[['When','Who','Vendor','Invoice','Version','Original invoice','Amount','What happened','Detail','Reason','Policy','Checks and policy then','Undone']].concat(S.log.map(e=>{const i=e.id&&byId(e.id);return[new Date(e.t).toISOString(),ROLE[e.who],i?i.vendor:'All undecided',e.no,e.ver,i?i.no:'',e.amt===null?'':(e.amt/100).toFixed(2),e.action,e.detail,e.reason,e.pol,e.ctx,e.undone?'Yes':'No']}));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='decision-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Log downloaded.')}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b.dataset.arg)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='amt')ACT['do-amount']()});
+document.addEventListener('change',e=>{if(e.target.id==='reason')showOther()});
 $('#role').addEventListener('change',e=>{S.role=e.target.value;ui.form=null;save();render()});
 addEventListener('hashchange',()=>{ui.doc=ui.box=ui.form=null;ui.err='';render(true);scrollTo(0,0)});
 render();

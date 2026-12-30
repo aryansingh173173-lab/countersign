@@ -8,11 +8,11 @@
 
 | | Metric | How it's counted | Baseline | Target and window |
 |---|---|---|---|---|
-| **North Star** | **Sound decisions per active company per week** | Real invoices with a final decision (approved or rejected), minus any undone or found wrong within 14 days, divided by companies that decided on at least one that week. Each invoice counts once, however many times it was corrected. | 0 today. Set from the first 2 weeks of Assisted Review. | 25% above that baseline by week 8 of Assisted Review |
+| **North Star** | **Sound decisions per active company per week** | Real invoices with a final decision (approved or rejected), minus any undone or found wrong within 14 days, divided by companies that decided on at least one that week. Each invoice counts once, however many times it was corrected. | None yet, because there are no active companies. Set from the first 2 weeks of Assisted Review. | 25% above that baseline by week 8 of Assisted Review |
 | **Activation** | **First real decision within 24 hours** | New companies that decide on at least one of their own invoices within 24 hours of signing up, divided by all new companies. Sample invoices don't count. | Not known. Measure it for the first 2 weeks. | 60% of companies that sign up in the first 4 weeks |
 | **Retention** | **Still active in Week 3** | Companies that decide on at least one real invoice in days 15 to 21, divided by all that signed up | **32%** (from the brief) | **50%** of companies that sign up in the first 4 weeks |
 | **Guardrail 1** | **Silent error rate** | "Ready to approve" invoices that have a wrong amount, a missed duplicate or a broken rule, divided by all "Ready to approve" invoices a person checked | Not known. Measure it in Shadow Mode. | Below 1%, measured over 4 weeks |
-| **Guardrail 2** | **Override rate** | Flags the manager disagreed with, divided by all flags they decided on. Tracked for each check. | Not known. Set from the first 2 weeks of Assisted Review. | Below 20% each week. If a check stays above 30% for 2 weeks, we fix it before adding anything new. |
+| **Guardrail 2** | **Override rate** | Flags the manager disagreed with, divided by all flags they decided on. One problem on one invoice is one flag, counted by the final answer. Tracked for each check. | Not known. Set from the first 2 weeks of Assisted Review. | Below 20% each week. If a check stays above 30% for 2 weeks, we fix it before adding anything new. |
 
 ### Three supporting numbers
 
@@ -23,6 +23,20 @@
 | **Ready coverage** | "Ready to approve" invoices divided by all invoices | Measured in Shadow Mode | At least 50% within 4 weeks, without breaking Guardrail 1 |
 
 **Review time tests our main bet.** We say people check less when they can see what was checked. If retention rises but review time doesn't fall, people stayed for some other reason.
+
+### How we measure review time
+
+The baseline and the test have to measure the same work in the same way. So in **both** stages, managers open their invoices in Countersign. During Shadow Mode they see only the document and the decision buttons, without our checks.
+
+| Case | What we count |
+|---|---|
+| Tab left open | The clock stops after 60 seconds without a click, scroll or key press |
+| Waiting for a vendor or the Finance Director | Not counted |
+| Switching between invoices | Time goes to the invoice on screen |
+| Coming back later | The visits are added together |
+| Checking on paper or in another app | We can't see it. Once a week we time 5 invoices per company by asking the manager to talk us through them, and compare. |
+
+This means Shadow Mode asks a little of managers: they record decisions in a new place. If that is too much for a company, we use timed sessions only and don't mix its numbers with the others.
 
 ### Why these
 
@@ -38,7 +52,7 @@
 
 ## 2. Ship-or-kill rule: Shadow Mode to Assisted Review
 
-**Shadow Mode:** the product checks real invoices in the background. The manager works as usual and doesn't see its results.
+**Shadow Mode:** the product checks real invoices in the background. The manager decides as usual and doesn't see its results.
 **Assisted Review:** the manager sees the sorted queue. A person still approves every invoice.
 
 > **Ship only if there is at most 1 silent error in the first 500 "Ready to approve" invoices, within 4 weeks of Shadow Mode starting.**
@@ -86,20 +100,41 @@ The 500 must come from at least 10 companies, with no company supplying more tha
 
 | | 1. Shadow Mode | 2. Assisted Review | 3. Selective Auto-Approve |
 |---|---|---|---|
-| **What happens** | The product checks in the background and nobody sees it | The manager sees the queue and decides on every invoice | A narrow group of invoices is approved without a click. Everything else stays in stage 2. |
+| **What happens** | The product checks in the background and the manager doesn't see it | The manager sees the queue and decides on every invoice | After a pilot, a narrow group of invoices is approved without a click. Everything else stays in stage 2. |
 | **Hypothesis** | The invoices we call "Ready" really are safe | Seeing the evidence cuts review time by 30% and keeps people past Week 3 | For small, routine invoices, removing the click saves time without letting errors through |
-| **Sample** | 500 Ready invoices from at least 10 companies | 50 companies | 4,750 eligible invoices, checked by a person |
+| **Sample** | 500 Ready invoices from at least 10 companies | 50 companies | 4,750 eligible invoices in a qualification pilot, every one checked by a person |
 | **Window** | 4 weeks | 8 weeks | About 4 months at 50 companies |
 | **Move on if** | At most 1 silent error | Review time is down 30%, at least 21 of the first 47 companies are active in Week 3, and silent errors stay below 1% | At most 1 silent error |
-| **Go back if** | Not applicable | 2 silent errors among any 500 audited Ready invoices, or overrides above 30% for 2 weeks | Any wrong invoice is paid, or 2 silent errors are found |
+| **Go back if** | Not applicable | 2 silent errors among any 500 audited Ready invoices, or overrides above 30% for 2 weeks | One serious error, meaning a wrong amount, a duplicate or a broken rule, pauses it at once |
 | **Never included** | Real decisions | Approvals without a person | See the list below |
 
 ### Where the sample sizes come from
 
 - **500 invoices:** with 1 error, we can be about 95% confident that the true rate is below 1%.
 - **47 companies:** if retention is still 32%, 21 or more of 47 would stay by luck less than 5% of the time. If it has really reached 50%, we'd see 21 or more about 81% of the time. We recruit 50 to allow for dropouts.
-- **Review time:** about 24 companies are enough to detect a 30% drop, if companies vary as much as we assume. Shadow Mode will tell us the real variation, so we'd recalculate then. 50 companies leaves room.
+- **Why 21 of 47, when the target is 50%?** The three numbers do different jobs:
+
+| Number | Job |
+|---|---|
+| 32% | The provisional baseline from the brief |
+| 21 of 47, or 44.7% | The lowest result that is unlikely to be luck if retention is still 32%. It lets us move on. |
+| 50% | The result we want |
+
+  If we land between 44.7% and 50%, we move on but haven't reached the goal, so retention stays the main thing to fix.
+- **Review time:** about 24 companies, as a **provisional estimate**. We compare each company with itself, before and after, looking for a 30% drop, with a 5% chance of a false alarm (one-sided) and an 80% chance of spotting a real drop. The weak point is how much companies vary. We assume a standard deviation of 0.7 on a log scale, which means most companies' change falls between half and double the typical one. If it is 0.9, we'd need about 40. We'd replace the guess with real data from Shadow Mode, and 50 companies covers both cases.
 - **4,750 invoices:** when no person looks, 1% is too many errors. With 1 error in 4,750, we can be about 95% confident that the true rate is below 0.1%, ten times stricter. A product that is really wrong 0.02% of the time would pass about 75% of the time.
+
+### Stage 3 has two phases
+
+| Phase | Who approves | How much a person checks |
+|---|---|---|
+| **Qualification pilot** | The manager still approves. The product only marks what it *would* have approved. | All 4,750 eligible invoices, without seeing the product's answer |
+| **Live auto-approval** | The product, for eligible invoices only | 5% picked at random each week |
+| **After a serious error** | The manager again | Everything of that type, until the cause is fixed and the pilot is passed again |
+
+The pilot has to check everything. Over 4 months, 5% of about 4,800 eligible invoices is only 240, far too few to show an error rate below 0.1%. The 5% check afterwards is there to notice if quality slips. It isn't proof.
+
+The cost is high: at 4 minutes each, 4,750 checks take about 317 hours, or roughly half of one person's time for 4 months.
 
 ### What could be auto-approved
 
@@ -110,7 +145,7 @@ All of these must be true:
 3. Every check that applies has passed. Nothing is overridden or unreadable, and the policies agree.
 4. The company has turned it on. It is off by default.
 
-These approvals appear in the log as automatic and can be undone. A person checks 1 in 20 of them every week. The product still can't pay anyone.
+These approvals appear in the log as automatic and can be undone. The product still can't pay anyone.
 
 **Stage 3 is far away, and that supports cutting it.** If 30% of invoices are eligible, 4,750 of them means about 16,000 invoices, or 50 companies for 4 months. It also goes against what P1 and P2 told us: both want a person to approve money. We'd interview companies again before starting it.
 

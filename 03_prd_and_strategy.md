@@ -90,6 +90,20 @@ The manager can **approve**, **correct**, **hold for the vendor** or **reject** 
 
 **Why:** when we overrode ChatGPT and Notion AI, neither saved the decision.
 
+### Who can say which policy applies
+
+The policy decides what a manager is allowed to approve, so the manager can't be the only person choosing it.
+
+| Situation | What the product does |
+|---|---|
+| Two policies disagree | Invoices affected by the difference are held until someone chooses. The rest carry on. |
+| The manager picks the newer policy | It applies to every undecided invoice in the batch, after a screen that says so |
+| The manager picks an older policy | The Finance Director has to confirm it, because an older policy may allow more |
+| Nobody knows | The stricter rules apply, and the log says the policy wasn't confirmed |
+| The policy changes later | Decisions already made keep the policy they were made under |
+
+**In the prototype,** the manager can pick January without that confirmation, so reviewers can try both paths. The screen says the real product wouldn't allow it, and the log records it as the older policy.
+
 ### Can two engineers build this in 4 weeks?
 
 Two people for 4 weeks is **40 working days**. These are our planning estimates and need an engineer's review.
@@ -130,13 +144,27 @@ The Full-Stack Engineer works with fixed sample data until week 2, so a delay in
 | Situation | UX pattern | Exact microcopy | Fallback | Feedback signal |
 |---|---|---|---|---|
 | **Low confidence or unclear input.** Kestrel's scan is half unreadable. | The amount stays blank, never guessed. The blurred area is shown beside an empty box. The invoice is left out of every total. | **"We can't read the total on this invoice."** "It isn't included in any total. Type the amount from the original, or ask Kestrel for a clearer copy." `Enter amount` `Ask for a clearer copy` | The manager types the amount, or holds the invoice until the vendor replies. A typed amount is labelled "Entered by you", and the approval is saved as an exception because the lines couldn't be checked. | Which field was unreadable, the amount entered, and the file type |
-| **Sources conflict.** The January policy allows $2,000. The August policy allows $1,000. | Both rules appear side by side above the recommendation, with dates and the effect on this invoice. | **"Your two policies disagree."** "This invoice is $1,840.00, 9.5% over the purchase order. Which policy is in force?" Each policy card says what it allows, for example "You can approve up to $1,000." `Use August 2026` `Use January 2026` `I'm not sure` | "I'm not sure" keeps the invoice on hold and applies the stricter limit. | Which policy was chosen, by whom, and how often policies conflict |
+| **Sources conflict.** The January policy allows $2,000. The August policy allows $1,000. | Both rules appear side by side above the recommendation, with dates and the effect on this invoice. | **"Your two policies disagree."** "This invoice is $1,840.00, 9.5% over the purchase order. Which policy is in force?" Each policy card says what it allows, for example "You can approve up to $1,000." `Use August 2026` `Use January 2026` `I'm not sure` Then: "Apply the August 2026 policy to this batch?" `Apply to this batch` | "I'm not sure" keeps the invoice on hold and applies the stricter limit. | Which policy was chosen, by whom, and how often policies conflict |
 | **User overrides the AI.** The manager says a flagged duplicate is a real second order. | One click to override, then one short reason. The AI doesn't argue. The original flag stays visible as "Overridden". | **"What did we get wrong?"** "We'll treat these as two separate invoices. Your answer won't change future checks automatically." `Separate orders` `Wrong vendor match` `Other` or `Skip this`. Then: "Got it. We'll treat these as two separate invoices." | The manager can undo it from the log. If they skip the reason, the override still works. | Override reason, which check was wrong, and time taken to decide |
 | **High-stakes action that can't be undone.** Approving Halden's $1,840 invoice, the last step before it is paid. | No one-click or bulk approval above $1,000. Each rule is a separate step, and no role can skip one. The final button repeats the amount and the vendor. | **"This must go back to the vendor first."** "$1,840.00 is $160.00 (9.5%) over PO-1187. It is also above your $1,000 limit." "Nobody can approve it before step 1, including the Finance Director." `Ask the vendor` `Reject` | The invoice waits for the vendor. A corrected invoice is checked again, then goes to the Finance Director if it is still above the limit. | Time spent waiting, whether the vendor changed the amount, and the final decision |
 | **Response slower than 8 seconds** *(Stretch)* | Finished invoices appear one by one. After 8 seconds a message says what is still running, and the rest of the queue stays usable. | **"This one is taking longer than usual."** "We're still reading Kestrel Cleaning Services. You can carry on with the other 5, and we'll add it when it's ready." `Try again` `Enter it myself` | After 60 seconds we stop, move the invoice to "Can't read" and keep the file. A late result never overwrites an amount the manager typed. | Reading time, file type and size, retries, and whether the manager left or typed it in |
 | **Missing data** *(Stretch)*. For example, an invoice with no number. | The empty field is marked on the card. Checks that need it say "Couldn't check". We never fill the gap with a guess. | **"This invoice has no invoice number."** "We can't fully check it for duplicates without one. Add the number, or ask the vendor for a corrected invoice." `Add number` `Ask the vendor` `There is no number` | "There is no number" lets the manager go on, but the approval is saved as an exception. The duplicate check still compares vendor, total and items. | Which field was missing, which vendor, and how it was solved |
 
 You can try the first four situations in the [prototype](prototype/index.html). The two Stretch cases are designed here but not built, because the samples load instantly and none of them has a missing field.
+
+### Which feedback signals exist today
+
+| Signal | Prototype | 4-week sprint | Later |
+|---|---|---|---|
+| Decision, reason, amount before and after | Yes | Yes | |
+| Invoice version, policy and check results at approval | Yes | Yes | |
+| How often managers agree with each check | Yes | Yes | |
+| Which policy was chosen | Yes | Yes | |
+| Time to decide, time waiting for a vendor | Only the time stamps in the log | Yes | |
+| File type, reading time, retries, unreadable or missing fields | No, reading is simulated | Yes | |
+| Patterns across companies, such as how often policies conflict | No | No | Needs analytics across many companies |
+
+One problem counts as one flag, however many steps it takes to settle. The last answer is the one that counts.
 
 ### Where "can't be undone" really begins
 

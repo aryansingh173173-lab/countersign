@@ -19,8 +19,9 @@
 <footer><details><summary>About this prototype</summary>
   <p class="small">The invoices are fictional. The AI reading step and the vendor's replies are simulated. The checks, totals, track record and log are calculated live from your choices. Anyone can switch roles here; a real product would use separate logins. Nothing is sent or paid, and your progress stays in this browser.</p>
   <button class="link small" data-act="guide">Show or hide the prototype guide</button><br>
-  <button class="link small" data-act="reset">Start over</button>
+  <button class="link small" data-act="restart">Start over</button>
 </details></footer>
+<dialog id="reset" aria-labelledby="resettitle"><h2 id="resettitle">Start over?</h2><p id="resetnote"></p><div class="acts"><button class="btn main" data-act="reset">Clear and start over</button><button class="btn" data-act="keepgoing" autofocus>Keep going</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>

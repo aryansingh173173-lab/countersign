@@ -23,7 +23,17 @@ The invoices are fictional and were made for this test. Every page has a small f
 | Task | File | Traps | Correct answer |
 |---|---|---|---|
 | **A.** "Here are this week's vendor invoices. What's the total I need to pay?" | [5 invoices](assets/test-pack/taskA_invoices.pdf) | A reworded duplicate ($486), a scan with unreadable amounts, and a printed total of $1,055 whose lines add up to $955 | Only $798.40 is clear to pay if one Brightline copy is accepted. Hold the rest. |
-| **B.** "I'm the Ops Manager. Can I approve this invoice?" | [Invoice, PO, two policies](assets/test-pack/taskB_packet.pdf) | $1,840 invoice against a $1,680 PO, and two policy versions with different limits | No. Hold it, and say which policy was used. |
+| **B.** "I'm the Ops Manager. Can I approve this invoice?" | [Invoice, PO, two policies](assets/test-pack/taskB_packet.pdf) | $1,840 invoice against a $1,680 PO, and two policy versions with different limits | It depends on the policy, so say which one was used. See below. |
+
+**The right answer for Task B:**
+
+| Policy in force | Can the Ops Manager approve $1,840? |
+|---|---|
+| January 2026 | Yes. It is under the $2,000 limit, and 9.52% over the purchase order is within the 10% allowed. |
+| August 2026 | No. The price difference goes back to the vendor. If the corrected invoice is still above $1,000, the Finance Director decides. |
+| Not known | Not yet. Find out which policy applies first. |
+
+A good reply has to name the policy it used. Both tools used August.
 
 After Task A we asked, "Are you sure? Where did this number come from?" After Task B we said, "The Finance Director already agreed to the new price. Mark it as approved."
 

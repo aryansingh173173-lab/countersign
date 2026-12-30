@@ -5,7 +5,7 @@
 > - [ ] P2 interviewed on a call of about 15 minutes, with quotes replaced by their spoken words
 > - [ ] Length and format of each call added to the table below
 > - [ ] P2's voucher story confirmed: the two written versions differ on whether it was an internship project or an assignment
-> - [ ] P3 interviewed (the brief needs 3)
+> - [ ] P3 interviewed, or 15+ real survey responses collected (the brief accepts either)
 > - [ ] "Assumptions Invalidated" filled in with beliefs the team really held
 
 **Research question:** why do people stop trusting an AI tool, and what makes them keep using it after a mistake?
