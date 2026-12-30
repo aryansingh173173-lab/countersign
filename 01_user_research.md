@@ -4,7 +4,7 @@
 > - [ ] P1 interviewed on a call of about 15 minutes, with quotes replaced by their spoken words
 > - [ ] P2 interviewed on a call of about 15 minutes, with quotes replaced by their spoken words
 > - [ ] Length and format of each call added to the table below
-> - [ ] P2's voucher story confirmed: the two written versions differ on whether it was an internship project or an assignment
+> - [x] P2's voucher story: P2 says it was part of an internship
 > - [ ] P3 interviewed, or 15+ real survey responses collected (the brief accepts either)
 > - [ ] "Assumptions Invalidated" filled in with beliefs the team really held
 
@@ -15,7 +15,7 @@ We wanted to know why people stop trusting an AI tool, and what makes them keep 
 | | Role | Repetitive work | Format so far |
 |---|---|---|---|
 | P1 | Student residence and event coordinator | Collecting contributions, tracking expenses, working out what each person owes (about 120 people, about ₹1.5 lakh) | Written answers. P1 also helped prepare this submission. |
-| P2 | Tech consulting intern at a large professional services firm | Checking data and AI output, spotting duplicates, validating fields | Written answers. Not yet confirmed as P2's own words. |
+| P2 | Tech consulting intern at a large professional services firm | Checking data and AI output, spotting duplicates, validating fields | Written answers, in two rounds. Agreed to be quoted without a name. Not yet confirmed on a call. |
 | P3 | To be interviewed | | |
 
 P1 helped prepare this submission, so they aren't an independent voice, and we don't rest any decision on P1 alone. Neither P1 nor P2 reviews vendor invoices as a job. They could tell us how people check money and AI output, but they can't tell us how an invoice desk works.
@@ -42,7 +42,8 @@ P1 also described a mistake that couldn't be undone. AI-generated references wen
 
 **Pain points**
 - A first output comes quickly. The time goes into checking it, and into making sure automated fixes haven't added new errors.
-- P2 worked with an AI system that processed reimbursement vouchers. It made decisions even when the supporting information wasn't clear, and the output still looked convincing.
+- During an internship, P2 worked on an AI system that processed reimbursement vouchers. It made decisions even when the supporting information wasn't clear, and the output still looked convincing. P2 noticed by comparing the output with the original information. P2 has no record of a specific voucher or amount.
+- AI cut some of the processing work on that project, but someone still had to go back to the original submission to check the result.
 - Two records with matching text aren't always duplicates. P2 found repeated transcripts that belonged to different recordings.
 - With a new AI tool, learning what can safely be left to it takes the longest.
 
@@ -53,11 +54,13 @@ P1 also described a mistake that couldn't be undone. AI-generated references wen
 
 > "I would flag it and check the underlying record first."
 
+> "If I can't reliably verify an output, I don't want to automate that decision completely."
+
 P2 would stop using a tool when checking its output takes almost as much work as doing the task by hand. That is P2's general rule and didn't come from a specific tool.
 
 P2 would never hand over important financial decisions, permanent deletion of data, or anything with serious consequences for someone.
 
-P2 had no example of a team dropping a tool and gave no exact times. Most of what P2 described comes from data and AI projects, not from reviewing invoices.
+P2 hasn't completely stopped using an AI tool because of one incident, had no example of a team dropping one, and gave no exact times. Most of what P2 described comes from data and AI projects, not from reviewing invoices.
 
 ## What we know about people actually leaving
 
@@ -68,7 +71,7 @@ The brief is about people who stop, and this is where our evidence is thinnest.
 | P1 and Gemini | Mostly stopped using it, about three months ago | It made hidden assumptions |
 | P1 and ChatGPT | Still uses it after mistakes | It saves enough time to be worth checking |
 | P2 and the voucher system | Still used it after a mistake, with more care | |
-| P2 and any abandoned tool | No example | |
+| P2 and other AI tools | Hasn't completely stopped using one, but is more careful about letting AI make final decisions | Correcting and checking can use up the time saved |
 
 That gives us one real case of someone leaving. It fits our direction, because Countersign shows its assumptions, but one case doesn't prove much. P3's interview should look for another.
 
