@@ -6,15 +6,17 @@ We wanted to know why people stop trusting an AI tool, and what makes them keep 
 
 | Participant | Role | Repetitive work | Interview |
 |---|---|---|---|
-| P1 | Student residence and event coordinator | Collecting contributions, tracking expenses, working out what each person owes (about 120 people, about ₹1.5 lakh) | Call, 18 min 27 sec |
-| P2 | Tech consulting intern | Checking data and AI output, spotting duplicates, validating fields | Call, 22 min 30 sec |
+| P1 | Spring Fest event coordinator | Collecting contributions, tracking expenses and calculating individual shares | Call, 18 min 27 sec |
+| P2 | Technology consulting intern at EY | Checking data and AI output, spotting duplicates and validating fields | Call, 22 min 30 sec |
 | P3 | Engineering student who builds AI tools | Tracking applications, deadlines and submissions, maintaining spreadsheets and project documentation | Call, 24 min 57 sec |
 
 The calls were unrecorded. Afterwards I asked each participant to send their answers by text. The quotes below reproduce their written replies word for word. P3 used AI to put her answers into writing and agreed to anonymous quotation.
 
 All three use AI regularly. None reviews vendor invoices for a living. Their experiences help explain how people decide what to check. We'd still need to test the workflow with finance managers.
 
-## P1: student event coordinator
+## P1 — Spring Fest event coordinator
+
+P1 coordinates student events and also handles shared expenses in a student residence. P1 described tracking contributions and expenses for about 120 people, involving roughly ₹1.5 lakh. ChatGPT helps work out each person's share. If an entry is unclear, P1 asks the person involved before charging them.
 
 **Pain points**
 - An expense that gets mentioned twice can be counted twice, and the total still looks right.
@@ -32,7 +34,9 @@ P1 mostly stopped using Gemini about three months ago. No single error caused it
 
 P1 also described a mistake that couldn't be undone. AI-generated references went into a viva presentation unchecked, and P1 was asked about one and could not support it.
 
-## P2: tech consulting intern
+## P2 — Technology consulting intern at EY
+
+P2 works with data and AI-generated results. A routine part of the work is deciding whether two similar records describe the same thing. P2 checks the underlying records before accepting a match and reviews automated corrections for new errors.
 
 **Pain points**
 - A first output comes quickly. The time goes into checking it, and into making sure automated fixes haven't added new errors.
@@ -56,7 +60,9 @@ P2 would never hand over important financial decisions, permanent deletion of da
 
 P2 hasn't completely stopped using an AI tool because of one incident, had no example of a team dropping one, and gave no exact times. Most of what P2 described comes from data and AI projects, not from reviewing invoices.
 
-## P3: engineering student
+## P3 — Engineering student who builds AI tools
+
+P3 is a final-year engineering student who tracks applications, deadlines and project submissions almost daily. She uses ChatGPT for writing, research and debugging. Her experience building a scam detection tool led her to consider when a warning should prompt someone to look more closely.
 
 **Pain points**
 - A suggested configuration change sounded convincing but assumed the wrong project setup. P3 checked the error message, the actual configuration and the framework documentation to find the mismatch.

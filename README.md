@@ -44,10 +44,10 @@ The invoices are made up. The AI reading and the vendor's replies are simulated,
 | B | [02_competitive_teardown.md](02_competitive_teardown.md) | ChatGPT and Notion AI tested on the same two invoice tasks |
 | C | [03_prd_and_strategy.md](03_prd_and_strategy.md) | 3 features, 4 cuts, the failure matrix (with 2 Stretch cases) and trade-offs |
 | D | [prototype/](prototype/) | The web app. It needs no install. |
-| D | [04_usability_and_iteration.md](04_usability_and_iteration.md) | Automated browser checks, two fixes and before-and-after screenshots |
+| D | [04_usability_and_iteration.md](04_usability_and_iteration.md) | Tester 1's finding, browser checks and two fixes with before-and-after screenshots |
 | E | [05_metrics_and_experiment.md](05_metrics_and_experiment.md) | Metrics, the ship-or-kill rule and the full staged rollout (Stretch) |
 
-The two stretch items completed are the extra failure cases and the staged rollout. The browser checks in file 04 are separate from the two-person usability study, which hasn't been run. Screenshots and test invoices are in [assets/](assets/).
+The extra failure cases and staged rollout are complete. One of the two usability testers has tried the prototype. Screenshots and test invoices are in [assets/](assets/).
 
 ## How AI was used
 
