@@ -18,7 +18,7 @@ Both tools were better than expected at reading invoices. Trust broke in three o
 
 Both tools got the same files and the same questions, in new chats. The questions did not hint that anything was wrong. ChatGPT ran in a temporary chat with personalization off.
 
-The invoices are fictional and were made for this test. Every page has a small footer saying so. An AI assistant (Claude) created the files, operated both tools and drafted this write-up. The replies and screenshots are unedited.
+The invoices are fictional and were made for this test. Every page has a small footer saying so. An AI assistant created the files, operated both tools and drafted this write-up. The replies and screenshots are unedited.
 
 | Task | File | Traps | Correct answer |
 |---|---|---|---|

@@ -47,4 +47,4 @@ File 04, the usability test, is a Stretch item and isn't included. Screenshots a
 
 ## How AI was used
 
-Claude, an AI assistant, built the prototype, ran the tool tests and drafted these documents. File 01 says how each set of interview answers was collected.
+AI tools were used to build the prototype, run the tool tests and draft these documents. File 01 says how each set of interview answers was collected.
