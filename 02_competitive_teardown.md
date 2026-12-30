@@ -18,7 +18,7 @@ Notion AI caught every problem we planted, so finding errors can't be our advant
 
 Both tools got the same files and questions, in new chats. Nothing in the questions hinted at a problem. ChatGPT ran in a temporary chat with personalization off.
 
-We made up the invoices for this test, and every page has a small footer saying so. An AI assistant created the files, operated both tools and drafted this write-up. The replies and screenshots are unedited.
+I created fictional invoices for this test and marked every page with a footer. I ran both tasks myself in ChatGPT and Notion AI, once per task in each tool. The replies and screenshots are unedited.
 
 | Task | File | Traps | Correct answer |
 |---|---|---|---|

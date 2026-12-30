@@ -27,7 +27,7 @@ It takes about 5 minutes. After step 1, a yellow guide at the top of the app lin
 3. Open **Kestrel**, a scan we can't read. Type the amount, or ask for a clearer copy.
 4. Open **Brightline**, where two invoices look like the same order. Keep one, or say they are separate.
 5. Open **Halden**, where two policies disagree. Your choice applies to the whole batch, and the app says so. If you pick January, the Ops Manager can approve it. If you pick August, it goes back to the vendor and then to the Finance Director. You can play both roles.
-6. Open **Meridian**, correct $1,055.00 to $955.00 and approve it. Then open the **Decision log**.
+6. If you played the Finance Director, switch back to **Ops Manager**. Open **Meridian**, correct $1,055.00 to $955.00 and approve it. Open the **Decision log** to see the correction and approval. You can undo the last decision from the top of the log.
 7. Decide the rest to see the batch summary, with what you approved and what you kept out of payment.
 
 **Start over** in the yellow bar resets everything.
@@ -40,14 +40,15 @@ The invoices are made up. The AI reading and the vendor's replies are simulated,
 
 | | File | What's inside |
 |---|---|---|
-| A | [01_user_research.md](01_user_research.md) | What people told us, with quotes, and what changed our minds |
+| A | [01_user_research.md](01_user_research.md) | Three calls, quotes from written follow-ups and two assumptions that changed |
 | B | [02_competitive_teardown.md](02_competitive_teardown.md) | ChatGPT and Notion AI tested on the same two invoice tasks |
 | C | [03_prd_and_strategy.md](03_prd_and_strategy.md) | 3 features, 4 cuts, the failure matrix (with 2 Stretch cases) and trade-offs |
 | D | [prototype/](prototype/) | The web app. It needs no install. |
+| D | [04_usability_and_iteration.md](04_usability_and_iteration.md) | Automated browser checks, two fixes and before-and-after screenshots |
 | E | [05_metrics_and_experiment.md](05_metrics_and_experiment.md) | Metrics, the ship-or-kill rule and the full staged rollout (Stretch) |
 
-File 04, the usability test, is a Stretch item and isn't included. Screenshots and test invoices are in [assets/](assets/).
+The two stretch items completed are the extra failure cases and the staged rollout. The browser checks in file 04 are separate from the two-person usability study, which hasn't been run. Screenshots and test invoices are in [assets/](assets/).
 
 ## How AI was used
 
-AI tools were used to build the prototype, run the tool tests and draft these documents. File 01 says how each set of interview answers was collected.
+I conducted the interviews and personally tested ChatGPT and Notion AI on both tasks. I used AI to help build and test the prototype and edit the submission. [Research notes](01_user_research.md) explain how the participants provided their written quotes.

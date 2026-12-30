@@ -2,7 +2,7 @@
 
 We're betting that people will keep using an AI that sometimes gets things wrong, as long as they can see what it checked and know where to look.
 
-The evidence so far is two sets of written interview answers (P1 and P2 in [01](01_user_research.md), third interview pending) and our tool tests in [02](02_competitive_teardown.md).
+We based this choice on [three interviews](01_user_research.md) and [tests of ChatGPT and Notion AI](02_competitive_teardown.md). All three participants kept using an AI tool after a mistake. What changed was how they checked its answers.
 
 ## 1. Focus
 
@@ -17,7 +17,7 @@ Our user is an Ops or Finance Manager at a small company who reviews vendor invo
 | Documents | PDFs and scans that arrive by email, some with a purchase order | Our guess |
 | Tools today | A shared inbox, a spreadsheet and accounting software | Our guess |
 | Approval | One manager with a limit, then one Finance Director | Our guess |
-| Pain | Checking takes longer than producing the answer | Heard from P1 and P2, in other kinds of work |
+| Pain | Checking can consume the time saved by a quick answer | P1 estimated the checking time. P2 and P3 described the cost of verifying and correcting results in other tasks. |
 
 We'd check these guesses in the next interviews. Volume comes first, because it decides whether the product is worth paying for.
 
@@ -32,7 +32,7 @@ For now we're leaving out companies with an accounts payable team, companies who
 | Cause in the brief | Priority | Why |
 |---|---|---|
 | Nobody knows when to check | 1. Main focus | P1 spends 5 to 10 minutes checking what AI produces in about 2. P2 says the slowest part of a new AI tool is learning what can safely be left to it. In our test, ChatGPT called a wrong total "Confirmed", so the manager had no reason to look. |
-| Trust collapses after a mistake | 2. Follows from the first | P1 and P2 both kept using AI after an error, but changed how they checked it. A mistake caught before approval costs far less trust than one found after payment. |
+| Trust collapses after a mistake | 2. Follows from the first | P3 started asking for the reasoning behind a fix and checking it against the source. P1 reduced use of a tool that made hidden assumptions. That makes a visible explanation and a way to correct a result worth testing. |
 | Value comes too slowly | 3. Keep it simple | Reading a PDF already works on day 1. We protect that by requiring no integrations. |
 
 ### How we'll know the bet is right
@@ -60,7 +60,7 @@ Every invoice shows its key amounts, where each one came from, and which checks 
 - Every amount has a small picture beside it, cut from the invoice, so the manager can compare the two without opening the file.
 - Done when: clicking any amount shows its place on the source page, and the card counts only the checks that passed. Northgate shows "3 checks passed" and "No PO to compare", never "All checks passed".
 
-We're building this because ChatGPT missed a $100 error while showing two correct warnings. With a list of checks, the manager can see what is missing.
+ChatGPT missed a $100 error while showing two correct warnings. P3 said she would want to see the calculation before trusting a bill. On Meridian, the manager can compare $640 + $220 + $95 with the printed $1,055 and see the $100 gap.
 
 ### Feature 2: Sorted review queue
 
@@ -133,7 +133,7 @@ If we fall behind, we cut the batch summary first, then the track record display
 
 | Attractive feature | Why it's tempting | Why we cut it | When we'd reconsider |
 |---|---|---|---|
-| Automatic approval or payment | The biggest time saving | Risk and user evidence. One wrong payment is hard to reverse. P1 and P2 both want a person to approve money. | After Assisted Review shows a very low rate of missed errors |
+| Automatic approval or payment | The biggest time saving | A wrong payment is hard to reverse. All three participants wanted a person to control financial decisions. P3 explicitly ruled out AI approving or transferring money. | Revisit approval only after the safety pilot and explicit agreement from finance managers. Payment stays outside Countersign. |
 | Accounting software integrations | Removes retyping | Effort. Every system needs its own login, field mapping and support. It also slows down day 1. CSV download covers the basics. | When users stay but say retyping is their main complaint |
 | Chat assistant | Looks impressive in a demo | User evidence. In our tests, warnings got buried in long replies and decisions were lost in the chat. | If users often ask questions the card can't answer |
 | AI that changes its own rules from corrections | "It learns from you" | Risk. One wrong correction could quietly weaken a check. P1 left a tool that made hidden assumptions. | When we can show a proposed rule and ask before using it |
@@ -188,7 +188,7 @@ Countersign never reaches the third step, but its approval is the last check bef
 
 - Our interviewees are comfortable with AI. Less technical managers may quit after one mistake, and then preventing the first error would matter more than showing the checks.
 - Checking may still take too long. P2 would drop a tool if checking it took almost as much work as doing the job by hand. If our "Needs you" group is too big, we fail this test.
-- Neither interviewee is a full-time invoice reviewer. We need to hear from someone who handles bills or reimbursements regularly.
+- None of the three participants reviews invoices full time. P3's experience concerns debugging and her comments about bills describe a preference. We still need to test this workflow with finance managers.
 - Notion AI caught all three problems in our test. If general AI tools keep improving, finding errors stops being special, and we'd depend on the queue, the approval rules and the log.
 - We tested each tool once per task. ChatGPT might catch the $100 error on another try. Our case for showing which checks ran holds either way.
 - The prototype's matching is simple. It compares the first word of the vendor name and only looks inside one batch. Real invoices need better matching against past ones.

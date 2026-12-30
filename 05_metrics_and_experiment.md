@@ -22,7 +22,7 @@ The brief gives us one baseline: 68% of beta users stop by Week 3, so 32% stay. 
 | Time to first result | Median time from sign-up to the first sorted queue | Not known. Measure it for the first 2 weeks. | Under 2 minutes, in the first session |
 | Ready coverage | "Ready to approve" invoices divided by all invoices | Measured in Shadow Mode | At least 50% within 4 weeks, without breaking Guardrail 1 |
 
-Review time is the direct test of our bet that people check less when they can see what was checked. If retention rises but review time doesn't fall, people stayed for some other reason.
+Review time tests whether seeing the checks saves work. P3 sometimes found that trying a suggested fix took longer than going straight to the source. We include time spent checking, correcting and revisiting an invoice, even when the first result appeared immediately. If retention rises without a fall in review time, we need another explanation.
 
 ### How we measure review time
 
@@ -44,7 +44,7 @@ The catch is that managers have to record decisions in a new place even during S
 - For activation we count real invoices, because the brief says value comes too slowly. Someone trying our samples is interested, but they haven't got any value yet.
 - Retention uses all sign-ups, including the ones who never came back, so we can compare it with the 68%. The 32% is provisional. The brief doesn't say whether it counted people or companies, or what "stopped using" meant, so we'd confirm both before comparing.
 - A silent error is the mistake most likely to end trust. In [our test](02_competitive_teardown.md), ChatGPT called a total "Confirmed" when it included an invoice that was $100 out.
-- We track the override rate because too many false alarms send people back to checking everything. P2 told us a tool's usefulness becomes questionable when checking it takes almost as much work as doing the task.
+- We track overrides because P2 would stop if checking consumed the savings. P3 described how a warning could misclassify a legitimate message. A disagreement is a reason to inspect a flag. We compare it with the original document before counting it as a false alarm.
 
 The two guardrails pull against each other, so we always read them together. If we flagged everything we'd have zero silent errors and a lot of overrides. If we flagged nothing it would be the other way round.
 
@@ -146,7 +146,7 @@ All of these must be true:
 
 These approvals appear in the log as automatic and can be undone. The product still can't pay anyone.
 
-Stage 3 is a long way off, which is one more reason we cut it from the sprint. If 30% of invoices are eligible, 4,750 of them means about 16,000 invoices, or 50 companies for 4 months. It also goes against what P1 and P2 told us, since both want a person to approve money. We'd interview companies again before starting it.
+Stage 3 is a long way off, which is one more reason we cut it from the sprint. If 30% of invoices are eligible, 4,750 of them means about 16,000 invoices, or 50 companies for 4 months. All three participants wanted a person to control financial decisions. P3 explicitly opposed independent payment approval. Even if the pilot meets the error threshold, we'd first ask finance managers which invoices, if any, they would allow the system to approve. Payment stays outside Countersign.
 
 ### If something goes wrong
 

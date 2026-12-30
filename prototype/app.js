@@ -275,10 +275,11 @@ function viewQueue(){
 function viewLog(){
   const T=track(),last=[...S.log].reverse().find(e=>!e.undone&&e.before);
   return`<div class="top"><h1 tabindex="-1">Decision log</h1>${S.log.length?btn('csv','Download as CSV'):''}</div>
+  ${last?`<div class="last-decision"><div><span class="small soft">Last decision</span><p><strong>${esc(last.action)}</strong> &middot; ${last.id?esc(byId(last.id).vendor)+' '+esc(last.no):esc(last.detail)}${last.amt===null?'':' &middot; '+usd(last.amt)}</p></div>${btn('undo','Undo last decision')}</div>`:''}
   <h2 style="margin-top:24px">How each check is doing</h2><p class="soft">Each problem counts once, by your final answer, however many steps it took.</p>
   <div class="track">${Object.keys(NAMES).map(k=>`<div><span class="small">${NAMES[k]}</span><b class="num">${T[k][1]?`You agreed with ${T[k][0]} of ${T[k][1]}`:'No flags decided yet'}</b></div>`).join('')}</div>
-  <h2 style="margin-top:28px">Decisions</h2>${S.log.length?`<div class="group scroll" style="margin-top:12px"><table class="log"><thead><tr><th>When</th><th>Who</th><th>Invoice</th><th>What happened</th><th>Reason</th><th>Checks and policy then</th><th></th></tr></thead><tbody>
-  ${[...S.log].reverse().map(e=>{const i=e.id&&byId(e.id);return`<tr class="${e.undone?'undone':''}"><td class="num">${new Date(e.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${ROLE[e.who]}</td><td>${i?`${esc(i.vendor)}<br><span class="small">${esc(e.no)}${e.ver==='Replacement'?`<br>${e.no===i.no?'Replacement copy':`Replaces ${i.no}`}`:''}</span>`:'All undecided invoices'}</td><td><b>${esc(e.action)}</b><br>${esc(e.detail)}</td><td>${esc(e.reason||(e.before?'None given':''))}</td><td class="small">${esc(e.ctx)}</td><td>${e===last?'<button class="link" data-act="undo">Undo</button>':e.undone?'Undone':''}</td></tr>`}).join('')}</tbody></table></div><p class="soft small" style="margin-top:10px">Undoing adds a new entry. Nothing is erased.</p>`:`<div class="box"><p>No decisions yet. Approve, correct or reject an invoice and it will appear here.</p><div class="acts"><a class="btn main" href="#/queue">Go to invoices</a></div></div>`}`;
+  <h2 style="margin-top:28px">Decisions</h2>${S.log.length?`<div class="group scroll" style="margin-top:12px"><table class="log"><thead><tr><th>When</th><th>Who</th><th>Invoice</th><th>What happened</th><th>Reason</th><th>Checks and policy then</th></tr></thead><tbody>
+  ${[...S.log].reverse().map(e=>{const i=e.id&&byId(e.id);return`<tr class="${e.undone?'undone':''}"><td class="num">${new Date(e.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${ROLE[e.who]}</td><td>${i?`${esc(i.vendor)}<br><span class="small">${esc(e.no)}${e.ver==='Replacement'?`<br>${e.no===i.no?'Replacement copy':`Replaces ${i.no}`}`:''}</span>`:'All undecided invoices'}</td><td><b>${e.undone?'Undone &middot; ':''}${esc(e.action)}</b><br>${esc(e.detail)}</td><td>${esc(e.reason||(e.before?'None given':''))}</td><td class="small">${esc(e.ctx)}</td></tr>`}).join('')}</tbody></table></div><p class="soft small" style="margin-top:10px">Undoing adds a new entry. Nothing is erased.</p>`:`<div class="box"><p>No decisions yet. Approve, correct or reject an invoice and it will appear here.</p><div class="acts"><a class="btn main" href="#/queue">Go to invoices</a></div></div>`}`;
 }
 const viewStart=()=>`<div class="hero"><div class="start"><h1 tabindex="-1">See which invoices are safe to approve</h1><p>Add a batch of invoices. We check each one, show you where every number came from, and tell you which ones need you.</p>
   <div class="acts">${btn('begin','Try 6 sample invoices','main')}<button class="btn" disabled aria-describedby="upnote">Upload invoices</button></div><p class="small soft" id="upnote">Uploading your own files isn't available in this demo. The samples need no setup.</p></div>
@@ -302,7 +303,23 @@ function begin(then){ui.step=0;render(true);const go=()=>{ui.step++;if(ui.step<S
 const here=()=>{const m=location.hash.match(/^#\/inv\/(\w+)$/);return m&&byId(m[1])};
 const needReason=()=>{const v=$('#reason').value,o=v==='Other'&&$('#other').value.trim();if(v&&(v!=='Other'||o))return o?`Other: ${o}`:v;ui.err=v?'Add a few words, so the log makes sense later.':'Choose a reason so the log makes sense later.';render();if(v){$('#reason').value=v;showOther();$('#other').focus()}else $('#reason').focus();return''};
 const showOther=()=>{const b=$('#otherbox');if(b)b.hidden=$('#reason').value!=='Other'};
-function cents(){const v=$('#amt').value.trim().replace(/^\$/,'').replace(/,/g,'');if(!/^\d{1,7}(\.\d{1,2})?$/.test(v)||+v<=0){ui.err='Enter an amount above zero, like 790.00.';render();$('#amt').focus();return null}return Math.round(+v*100)}
+function amountError(message){
+  const raw=$('#amt').value;
+  ui.err=message;
+  render();
+  const input=$('#amt');
+  input.value=raw;
+  input.focus();
+  return null;
+}
+function cents(){
+  const raw=$('#amt').value.trim().replace(/^\$/,'');
+  // Validate grouping before stripping commas. A decimal comma could change the amount by 100x.
+  const valid=/^(?:\d{1,7}|\d{1,3}(?:,\d{3}){1,2})(?:\.\d{1,2})?$/.test(raw);
+  const value=Number(raw.replace(/,/g,''));
+  if(!valid||value<=0||value>=10000000)return amountError('Enter a positive dollar amount up to $9,999,999.99. Use a decimal point for cents, like 7.90.');
+  return Math.round(value*100);
+}
 function approve(i,reason){
   const b=blockers(i);if(b.length){ui.form=null;render(true);toast(`This can't be approved yet: ${b.map(k=>NAMES[k].toLowerCase()).join(', ')}.`);return}
   const x=exceptions(i);
@@ -339,7 +356,7 @@ const ACT={
   'do-sumok'(){const i=here(),r=needReason();if(!r)return;const t=total(i);record(i,'Accepted a difference',`The invoice shows ${usd(V(i).total)}, the lines add up to ${usd(lineSum(i))}, and ${usd(t)} was accepted. ${usd(Math.abs(t-lineSum(i)))} is unexplained.`,r,[['sum',false]],()=>{st(i).acc=t});toast('Saved as an exception. '+trackLine('sum'));render(true)},
   'do-amount'(){const i=here(),v=cents();if(v===null)return;ACT.setTotal(i,v)},
   'use-lines'(){const i=here();ACT.setTotal(i,lineSum(i))},
-  setTotal(i,v){const was=total(i),bad=checks(i).sum[0]==='needs';if(v===was){ui.err='That is already the total. Enter a different amount.';render();$('#amt')&&$('#amt').focus();return}
+  setTotal(i,v){const was=total(i),bad=checks(i).sum[0]==='needs';if(v===was)return amountError('That is already the total. Enter a different amount.')
     record(i,'Changed the total',`${was===null?'Unreadable':usd(was)} to ${usd(v)}.${V(i).total!==null?` The invoice shows ${usd(V(i).total)}.`:''}`,was===null?'Read from the original':v===lineSum(i)?'Matches the lines':'Entered by hand',bad&&was===V(i).total?[['sum',true]]:[],()=>{st(i).total=v;st(i).acc=null});toast('Saved, and the checks ran again.'+(bad?' '+trackLine('sum'):''));render(true)},
   keep(a){const[k,r]=a.split('|').map(byId);record(r,'Rejected',`${usd(total(r))}. Duplicate of ${V(k).no}.`,'Duplicate',[['dup',true]],()=>{st(r).status='rejected'},true);toast('Saved. '+trackLine('dup'));if(here()!==k)location.hash='#/inv/'+k.id;else render(true)},
   separate(){const i=here(),o=twin(i),r=$('#reason').value;record(i,'Marked as separate orders',`${V(i).no} and ${V(o).no}. The duplicate flag stays visible as overridden.`,r,[['dup',false]],()=>{st(i).dup=st(o).dup='separate'});toast("Got it. We'll treat these as two separate invoices.");render(true)},

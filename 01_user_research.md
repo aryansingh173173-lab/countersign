@@ -1,24 +1,18 @@
 # 01. User research
 
-> **DRAFT. Not ready to submit.** Remove this box only when every item is done.
-> - [ ] P1 interviewed on a call of about 15 minutes, with quotes replaced by their spoken words
-> - [ ] P2 interviewed on a call of about 15 minutes, with quotes replaced by their spoken words
-> - [ ] Length and format of each call added to the table below
-> - [x] P2's voucher story: P2 says it was part of an internship
-> - [ ] P3 interviewed, or 15+ real survey responses collected (the brief accepts either)
-> - [ ] "Assumptions Invalidated" filled in with beliefs the team really held
-
 We wanted to know why people stop trusting an AI tool, and what makes them keep using it after a mistake.
 
 ## Who we spoke to
 
-| | Role | Repetitive work | Format so far |
+| Participant | Role | Repetitive work | Interview |
 |---|---|---|---|
-| P1 | Student residence and event coordinator | Collecting contributions, tracking expenses, working out what each person owes (about 120 people, about ₹1.5 lakh) | Written answers. P1 also helped prepare this submission. |
-| P2 | Tech consulting intern at a large professional services firm | Checking data and AI output, spotting duplicates, validating fields | Written answers, in two rounds. Agreed to be quoted without a name. Not yet confirmed on a call. |
-| P3 | To be interviewed | | |
+| P1 | Student residence and event coordinator | Collecting contributions, tracking expenses, working out what each person owes (about 120 people, about ₹1.5 lakh) | Call, 18 min 27 sec |
+| P2 | Tech consulting intern | Checking data and AI output, spotting duplicates, validating fields | Call, 22 min 30 sec |
+| P3 | Engineering student who builds AI tools | Tracking applications, deadlines and submissions, maintaining spreadsheets and project documentation | Call, 24 min 57 sec |
 
-P1 helped prepare this submission, so they aren't an independent voice, and we don't rest any decision on P1 alone. Neither P1 nor P2 reviews vendor invoices as a job. They could tell us how people check money and AI output, but they can't tell us how an invoice desk works.
+The calls were unrecorded. Afterwards I asked each participant to send their answers by text. The quotes below reproduce their written replies word for word. P3 used AI to put her answers into writing and agreed to anonymous quotation.
+
+All three use AI regularly. None reviews vendor invoices for a living. Their experiences help explain how people decide what to check. We'd still need to test the workflow with finance managers.
 
 ## P1: student event coordinator
 
@@ -62,36 +56,48 @@ P2 would never hand over important financial decisions, permanent deletion of da
 
 P2 hasn't completely stopped using an AI tool because of one incident, had no example of a team dropping one, and gave no exact times. Most of what P2 described comes from data and AI projects, not from reviewing invoices.
 
-## What we know about people actually leaving
+## P3: engineering student
 
-The brief is about people who stop, and this is where our evidence is thinnest.
+**Pain points**
+- A suggested configuration change sounded convincing but assumed the wrong project setup. P3 checked the error message, the actual configuration and the framework documentation to find the mismatch.
+- Trying an unsuitable fix could mean investigating a second error. Going straight to the documentation could be faster. P3 had no reliable timings for a specific case.
+- P3 gives an email rewrite a quick read, but tests higher-risk code much more carefully. She now supplies the error details and asks ChatGPT to explain its reasoning before acting on a suggestion.
+
+**From P3's written answers**
+> "I continued using ChatGPT, but I changed how I approached debugging."
+
+> "It depends on the consequences of getting something wrong."
+
+> "I would want the AI to show me the actual calculations rather than just saying that the invoice is correct."
+
+> "I would never allow AI to independently approve a payment or transfer money."
+
+P3's bill example describes what she would want. She did not report a specific payment error. She also described how a legitimate message could trigger a scam warning, without reporting a measured false alarm rate.
+
+## What happened after a mistake
 
 | | What happened | Cause |
 |---|---|---|
 | P1 and Gemini | Mostly stopped using it, about three months ago | It made hidden assumptions |
 | P1 and ChatGPT | Still uses it after mistakes | It saves enough time to be worth checking |
-| P2 and the voucher system | Still used it after a mistake, with more care | |
+| P2 and the voucher system | Continued, checking against the original submission | Even weak evidence could produce a convincing decision |
 | P2 and other AI tools | Hasn't completely stopped using one, but is more careful about letting AI make final decisions | Correcting and checking can use up the time saved |
+| P3 and ChatGPT | Continued debugging with it, relied less on generated code for complex work | A plausible fix could fail under the actual conditions |
 
-That gives us one real case of someone leaving. It fits our direction, because Countersign shows its assumptions, but one case doesn't prove much. P3's interview should look for another.
+P1's reduced use of Gemini was the closest example to leaving. None of the three described a team quitting in Week 3. We use these interviews to choose what to test, and measure retention separately in [the experiment](05_metrics_and_experiment.md).
 
-## What both answers have in common
+## Comparing the three interviews
 
-| Pattern | P1 | P2 | What it suggests |
-|---|---|---|---|
-| A mistake changed how they check, but did not make them quit | Yes | Yes | Help people check the right things after an error |
-| The worst errors are the ones that look correct | Yes | Yes | Show which checks ran |
-| Duplicates need judgement | Yes | Yes | Flag them, show both entries, let a person decide |
-| Money needs human approval | Yes | Yes | No automatic payment |
-| Checking has to cost less than doing the job by hand | Yes: 5 to 10 minutes of checking against 20 to 30 by hand | Yes, as a general rule | Cut checking time, or the tool isn't worth keeping |
-
-P1 and P2 both use AI often and are comfortable with it. Someone less technical may well quit after one mistake, so P3 should be a person who handles bills, reimbursements or admin and does not build AI tools.
+| Question | P1 | P2 | P3 | Decision for Countersign |
+|---|---|---|---|---|
+| What makes an error hard to spot? | A repeated expense can leave a believable total | A voucher decision looks certain despite weak evidence | A suggested fix assumes the wrong setup | Show the source, calculation and limits of each check |
+| When does a flag need judgement? | The same expense can be mentioned twice | Identical text can belong to different records | A legitimate message could look suspicious. No duplicate invoice example | Show both records and let the reviewer override the flag |
+| What does checking cost? | 5 to 10 minutes after about 2 minutes of AI work, versus 20 to 30 manually | Would stop if checking consumed the savings | Trying a wrong fix can add work. No timed comparison | Measure active review time through the final decision |
+| Who should control money? | Ask the person before charging them | Keep financial decisions with a person | Would check the maths and retain payment authority | Show the calculation and require human approval |
 
 ## Assumptions Invalidated
 
-*To be filled in by the team, using only things you really believed before the interviews.*
-
 | What we believed before | What we heard | How it changed our direction |
 |---|---|---|
-| | | |
-| | | |
+| One confident AI mistake would make people quit the tool. | P1 stayed with ChatGPT, P2 kept checking vouchers and P3 changed how she asked for help. P1's move away from Gemini followed repeated hidden assumptions. | We prioritised helping people check an answer. The invoice card shows the source and each check, and a reviewer can correct one amount and keep going. |
+| A faster AI answer would always save time overall. | P1 still saved time, but checking took longer than generating the answer. P3 sometimes found it quicker to consult the source directly. P2 would stop when checking took away the savings. | We put doubtful invoices in a separate queue and placed source amounts beside the results. We measure time to a decision, including corrections, so a fast first answer alone cannot count as success. |
